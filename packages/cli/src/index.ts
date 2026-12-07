@@ -220,6 +220,7 @@ import {
   cmdRecurringAmendPriceRange,
   cmdRecurringAmendAmount,
   cmdRecurringAmendTime,
+  cmdRecurringAmendSmartBuy,
   cmdRecurringAddInvestment,
 } from "./commands/bot-recurring.js";
 import {
@@ -1448,7 +1449,7 @@ export function handleBotRecurringCommand(
   json: boolean,
 ): Promise<void> | void {
   if (subAction === "create")
-    return cmdRecurringCreate(run, { stgyName: v.stgyName!, recurringList: v.recurringList!, period: v.period!, recurringDay: v.recurringDay, recurringHour: v.recurringHour, recurringTime: v.recurringTime!, timeZone: v.timeZone!, amt: v.amt!, investmentCcy: v.investmentCcy!, tdMode: v.tdMode, algoClOrdId: v.algoClOrdId, tradeQuoteCcy: v.tradeQuoteCcy, source: v.source, recurringTimeType: v.recurringTimeType, aiBuilderCode: v.aiBuilderCode, json });
+    return cmdRecurringCreate(run, { stgyName: v.stgyName!, recurringList: v.recurringList!, period: v.period!, recurringDay: v.recurringDay, recurringHour: v.recurringHour, recurringTime: v.recurringTime!, timeZone: v.timeZone!, amt: v.amt!, investmentCcy: v.investmentCcy!, tdMode: v.tdMode, algoClOrdId: v.algoClOrdId, tradeQuoteCcy: v.tradeQuoteCcy, source: v.source, recurringTimeType: v.recurringTimeType, smartBuy: v.smartBuy, aiBuilderCode: v.aiBuilderCode, json });
   if (subAction === "orders")
     return cmdRecurringOrders(run, { history: !!v.history, algoId: v.algoId, after: v.after, before: v.before, limit: v.limit, json });
   if (subAction === "details")
@@ -1469,9 +1470,11 @@ export function handleBotRecurringCommand(
     return cmdRecurringAmendAmount(run, { algoId: v.algoId!, amount: (v.amount ?? v.amt)!, json });
   if (subAction === "amend-time")
     return cmdRecurringAmendTime(run, { algoId: v.algoId!, recurringTimeType: v.recurringTimeType!, period: v.period!, timeZone: v.timeZone!, recurringDay: v.recurringDay, recurringHour: v.recurringHour, recurringTime: v.recurringTime, json });
+  if (subAction === "amend-smart-buy")
+    return cmdRecurringAmendSmartBuy(run, { algoId: v.algoId!, smartBuy: v.smartBuy, json });
   if (subAction === "add-investment")
     return cmdRecurringAddInvestment(run, { algoId: v.algoId!, amount: (v.amount ?? v.amt)!, json });
-  unknownSubcommand("bot recurring", subAction, ["create", "orders", "details", "sub-orders", "pause", "restart", "stop", "amend-name", "amend-price-range", "amend-amount", "amend-time", "add-investment"]);
+  unknownSubcommand("bot recurring", subAction, ["create", "orders", "details", "sub-orders", "pause", "restart", "stop", "amend-name", "amend-price-range", "amend-amount", "amend-time", "amend-smart-buy", "add-investment"]);
 }
 
 export function handleBotCommand(

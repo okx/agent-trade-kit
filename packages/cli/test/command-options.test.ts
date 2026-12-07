@@ -38,10 +38,10 @@ describe("allow-list <-> registry sync", () => {
     }
   });
 
-  it("every allow-listed business option is a real parser option (or the strict-only addInvest)", () => {
+  it("every allow-listed business option is a real parser option (or a strict-only one: addInvest, smartBuy)", () => {
     for (const path of strictCommandPaths()) {
       for (const name of getStrictBusinessOptions(path)!) {
-        assert.ok(name in CLI_OPTIONS || name === "addInvest", `${path}: ${name} is not parseable`);
+        assert.ok(name in CLI_OPTIONS || name === "addInvest" || name === "smartBuy", `${path}: ${name} is not parseable`);
       }
     }
   });
@@ -177,7 +177,9 @@ describe("smart-portfolio / recurring — every legitimate invocation keeps work
 
   it("existing recurring actions accept their documented options", () => {
     const argvs: string[][] = [
-      ["create", "--stgyName", "n", "--recurringList", "[]", "--period", "monthly", "--recurringDay", "1", "--recurringHour", "4", "--recurringTime", "0", "--timeZone", "8", "--amt", "5", "--investmentCcy", "USDT", "--tdMode", "cash", "--algoClOrdId", "a", "--tradeQuoteCcy", "USDT", "--source", "1", "--recurringTimeType", "1", "--aiBuilderCode", "X"],
+      ["create", "--stgyName", "n", "--recurringList", "[]", "--period", "monthly", "--recurringDay", "1", "--recurringHour", "4", "--recurringTime", "0", "--timeZone", "8", "--amt", "5", "--investmentCcy", "USDT", "--tdMode", "cash", "--algoClOrdId", "a", "--tradeQuoteCcy", "USDT", "--source", "1", "--recurringTimeType", "1", "--smartBuy", "{}", "--aiBuilderCode", "X"],
+      ["amend-smart-buy", "--algoId", "1", "--smartBuy", "{}"],
+      ["amend-smart-buy", "--algoId", "1"],
       ["orders", "--history", "--algoId", "1", "--after", "1", "--before", "2", "--limit", "5"],
       ["sub-orders", "--algoId", "1", "--ordId", "2", "--after", "1", "--before", "2", "--limit", "5"],
       ["restart", "--algoId", "1"],
@@ -199,6 +201,7 @@ describe("other commands keep their current parsing", () => {
   it("--addInvest is not newly accepted outside the strict commands", () => {
     assert.throws(() => parseCli(["market", "ticker", "BTC-USDT", "--addInvest", "1"]), UNKNOWN);
     assert.throws(() => parseCli(["bot", "recurring", "add-investment", "--algoId", "1", "--addInvest", "1"]), UNKNOWN);
+    assert.throws(() => parseCli(["market", "ticker", "BTC-USDT", "--smartBuy", "{}"]), UNKNOWN);
   });
 
   it("market trades --type special case is preserved", () => {

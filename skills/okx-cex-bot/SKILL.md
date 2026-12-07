@@ -157,6 +157,7 @@ Resolution:
 | `okx bot recurring amend-price-range` | WRITE | Change the per-coin buy price range |
 | `okx bot recurring amend-amount` | WRITE | Change the amount invested per cycle |
 | `okx bot recurring amend-time` | WRITE | Change period/day/time/time zone |
+| `okx bot recurring amend-smart-buy` | WRITE | Turn on / change / switch / close Smart Buy (replaces the whole config; omitting `--smartBuy` closes it) |
 | `okx bot recurring add-investment` | WRITE | Add an extra one-off investment |
 
 ## Operation Flow
@@ -187,6 +188,7 @@ Parse user request → determine module (Grid / DCA / Smart Portfolio / Recurrin
 - `recurring pause` / `restart`: confirm `algoId` and the strategy name, and read `details` first (`pause` needs `state` `running`, `restart` needs `pause`; otherwise tell the user instead of running it). Say that pause stops scheduled purchases and restart resumes them (do not say whether cycles missed while paused are bought later), and wait for an explicit yes. Afterwards check `details` (`nextInvestTime`) — `(OK)` is not proof.
 - `recurring stop` / `add-investment`: real money and irreversible — confirm `algoId` (from `recurring orders`) and, for add-investment, the amount; before add-investment note `investmentAmt` from `details` and the newest `sub-orders` entry.
 - `recurring amend-*`: confirm `algoId` and the new values; negative time zones use `--timeZone=-5`. **`amend-time --recurringTimeType 2` (and `create --recurringTimeType 2`) buys immediately and is not idempotent** — say so, get an explicit yes, then check `sub-orders` and `details`.
+- `recurring create --smartBuy` / `recurring amend-smart-buy` (Smart Buy, details: `{baseDir}/references/recurring-commands.md` § Smart Buy): the user gives the basis (`COST_BASIS`, `MOVING_AVERAGE` + MA period in days, or `AHR999_INDEX`) and **exactly one rule per side** (`aboveList`: trigger + multiplier, `belowList`: trigger + multiplier). Never choose the basis, triggers, multipliers or period for them, never fill in "typical" values, and never offer several rules per side (not supported; the CLI rejects it). Confirm the full config in one summary. `amend-smart-buy` **replaces the whole config** (always pass every field, nothing is merged) and **omitting `--smartBuy` (or `--smartBuy null`) CLOSES Smart Buy**: only run it without `--smartBuy` after the user explicitly asked to turn Smart Buy off, and say "this will turn Smart Buy OFF" in the summary. It does not change amount, ratios, schedule or price range and does not buy; the strategy must be running or paused.
 
 ### Step 3 — Verify after writes
 
@@ -195,7 +197,7 @@ Parse user request → determine module (Grid / DCA / Smart Portfolio / Recurrin
 - After Grid/DCA stop → run `orders --history` to confirm stopped
 - After Smart Portfolio stop → run `smart-portfolio orders --history` to confirm stopped
 - After Smart Portfolio manual-pause / manual-resume / edit-portfolio / add-investment → run `smart-portfolio details --algoId <id> --json` once and report what it shows. The write response only means the request was **accepted**: it is not proof of a new state, of funds having arrived, or of any trade. Do not poll repeatedly and do not quote fields that do not exist (no cumulative top-up total, no per-top-up status)
-- After Recurring Buy stop → run `recurring orders --history` to confirm stopped; after pause/restart/amend → run `recurring details --algoId <id>`
+- After Recurring Buy stop → run `recurring orders --history` to confirm stopped; after pause/restart/amend → run `recurring details --algoId <id>` (for `amend-smart-buy` the response carries no config: say the request was accepted and that `details` may not show the Smart Buy config)
 - After Recurring Buy add-investment → run `recurring sub-orders --algoId <id>` for the new buy order (normally `ordType` `manual_add_order`) and compare `investmentAmt` in `details` with the value read before (if it did not rise, rely on `sub-orders`; `(OK)` alone is not proof)
 
 ## Key Rules

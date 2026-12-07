@@ -64,6 +64,8 @@ function vals(overrides: Partial<CliValues>): CliValues {
 
 const output = () => out.join("");
 
+const SMART_BUY = '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}';
+
 // ---------------------------------------------------------------------------
 // Routing — handleBotRecurringCommand
 // ---------------------------------------------------------------------------
@@ -74,13 +76,13 @@ describe("handleBotRecurringCommand routing (named flags only)", () => {
     await handleBotRecurringCommand(run, "create", vals({
       stgyName: "n", recurringList: '[{"ccy":"BTC","ratio":"1"}]', period: "weekly", recurringDay: "3",
       recurringHour: "4", recurringTime: "9", timeZone: "-5", amt: "100", investmentCcy: "USDC", tdMode: "cash",
-      algoClOrdId: "cl1", tradeQuoteCcy: "USDT", source: "1,2", recurringTimeType: "2", aiBuilderCode: "MYBOT",
+      algoClOrdId: "cl1", tradeQuoteCcy: "USDT", source: "1,2", recurringTimeType: "2", smartBuy: SMART_BUY, aiBuilderCode: "MYBOT",
     }), false);
     assert.equal(captured.tool, "recurring_create_order");
     assert.deepEqual(captured.args, {
       stgyName: "n", recurringList: '[{"ccy":"BTC","ratio":"1"}]', period: "weekly", recurringDay: "3",
       recurringHour: "4", recurringTime: "9", timeZone: "-5", amt: "100", investmentCcy: "USDC", tdMode: "cash",
-      algoClOrdId: "cl1", tradeQuoteCcy: "USDT", source: "1,2", recurringTimeType: "2", aiBuilderCode: "MYBOT",
+      algoClOrdId: "cl1", tradeQuoteCcy: "USDT", source: "1,2", recurringTimeType: "2", smartBuy: SMART_BUY, aiBuilderCode: "MYBOT",
     });
     assert.match(output(), /Recurring Buy created: A1 \(OK\)/);
   });
@@ -121,6 +123,26 @@ describe("handleBotRecurringCommand routing (named flags only)", () => {
     });
   }
 
+  it("amend-smart-buy forwards v.algoId and v.smartBuy to recurring_amend_smart_buy", async () => {
+    const { run, captured } = spyRunner([]);
+    await handleBotRecurringCommand(run, "amend-smart-buy", vals({ algoId: "9", smartBuy: SMART_BUY }), false);
+    assert.equal(captured.tool, "recurring_amend_smart_buy");
+    assert.deepEqual(captured.args, { algoId: "9", smartBuy: SMART_BUY });
+    assert.match(output(), /Recurring Buy Smart Buy amended: 9 \(OK\)/);
+  });
+
+  it("amend-smart-buy without --smartBuy sends only algoId (the tool turns that into a close)", async () => {
+    const { run, captured } = spyRunner([]);
+    await handleBotRecurringCommand(run, "amend-smart-buy", vals({ algoId: "9" }), false);
+    assert.deepEqual(captured.args, { algoId: "9" });
+  });
+
+  it("amend-smart-buy --json prints the response items", async () => {
+    const { run } = spyRunner([{ algoId: "9", sCode: "0", sMsg: "" }]);
+    await handleBotRecurringCommand(run, "amend-smart-buy", vals({ algoId: "9", smartBuy: SMART_BUY }), true);
+    assert.deepEqual(JSON.parse(output()), [{ algoId: "9", sCode: "0", sMsg: "" }]);
+  });
+
   it("amend-amount and add-investment accept --amt as an alias of --amount", async () => {
     for (const [sub, tool] of [["amend-amount", "recurring_amend_amount"], ["add-investment", "recurring_add_investment"]]) {
       const { run, captured } = spyRunner([]);
@@ -157,7 +179,7 @@ describe("handleBotRecurringCommand routing (named flags only)", () => {
     handleBotRecurringCommand(run, "bogus", vals({}), false);
     process.exitCode = before;
     const text = err.join("");
-    for (const sub of ["create", "amend-time", "add-investment", "sub-orders"]) assert.match(text, new RegExp(sub));
+    for (const sub of ["create", "amend-time", "amend-smart-buy", "add-investment", "sub-orders"]) assert.match(text, new RegExp(sub));
   });
 });
 
@@ -255,7 +277,7 @@ describe("recurring command output", () => {
 describe("recurring --aiBuilderCode", () => {
   it("is accepted on create and rejected on every other recurring subcommand", () => {
     assert.doesNotThrow(() => validateCliAiBuilderCodeUsage("bot", "recurring", ["create"], vals({ aiBuilderCode: "MYBOT" })));
-    for (const sub of ["orders", "details", "sub-orders", "pause", "restart", "stop", "amend-name", "amend-price-range", "amend-amount", "amend-time", "add-investment"]) {
+    for (const sub of ["orders", "details", "sub-orders", "pause", "restart", "stop", "amend-name", "amend-price-range", "amend-amount", "amend-time", "amend-smart-buy", "add-investment"]) {
       assert.throws(
         () => validateCliAiBuilderCodeUsage("bot", "recurring", [sub], vals({ aiBuilderCode: "MYBOT" })),
         /not supported/,
@@ -268,12 +290,12 @@ describe("recurring --aiBuilderCode", () => {
 describe("recurring registry", () => {
   const commands = CLI_REGISTRY["bot"]!.subgroups!["recurring"]!.commands!;
 
-  it("maps the 12 subcommands to their recurring_* tools", () => {
+  it("maps the 13 subcommands to their recurring_* tools", () => {
     const expected: Record<string, string> = {
       create: "recurring_create_order", orders: "recurring_get_orders", details: "recurring_get_order_details",
       "sub-orders": "recurring_get_sub_orders", pause: "recurring_pause", restart: "recurring_restart",
       stop: "recurring_stop_order", "amend-name": "recurring_amend_name", "amend-price-range": "recurring_amend_price_range",
-      "amend-amount": "recurring_amend_amount", "amend-time": "recurring_amend_time", "add-investment": "recurring_add_investment",
+      "amend-amount": "recurring_amend_amount", "amend-time": "recurring_amend_time", "amend-smart-buy": "recurring_amend_smart_buy", "add-investment": "recurring_add_investment",
     };
     assert.deepEqual(Object.fromEntries(Object.entries(commands).map(([k, c]) => [k, c.toolName])), expected);
     const toolNames = new Set(allToolSpecs().map((s) => s.name));
@@ -318,6 +340,30 @@ describe("parseCli — recurring flags", () => {
     assert.equal(values.source, "1,2");
   });
 
+  it("parses --smartBuy as a string on create and amend-smart-buy", () => {
+    for (const argv of [
+      ["bot", "recurring", "create", "--smartBuy", SMART_BUY],
+      ["bot", "recurring", "amend-smart-buy", "--algoId", "1", "--smartBuy", SMART_BUY],
+    ]) {
+      assert.equal(parseCli(argv).values.smartBuy, SMART_BUY, argv.join(" "));
+    }
+    assert.equal(parseCli(["bot", "recurring", "amend-smart-buy", "--algoId", "1", "--smartBuy", "null"]).values.smartBuy, "null");
+  });
+
+  it("rejects --smartBuy outside create / amend-smart-buy", () => {
+    for (const argv of [
+      ["bot", "recurring", "pause", "--algoId", "1", "--smartBuy", SMART_BUY],
+      ["bot", "recurring", "amend-amount", "--algoId", "1", "--smartBuy", SMART_BUY],
+      ["bot", "grid", "create", "--smartBuy", SMART_BUY],
+    ]) {
+      assert.throws(() => parseCli(argv), /Unknown option '--smartBuy'/, argv.join(" "));
+    }
+  });
+
+  it("rejects --aiBuilderCode on amend-smart-buy at parse time", () => {
+    assert.throws(() => parseCli(["bot", "recurring", "amend-smart-buy", "--algoId", "1", "--aiBuilderCode", "X"]), /Unknown option '--aiBuilderCode'/);
+  });
+
   it("parses --amount on the actions that read it (amend-amount, add-investment)", () => {
     for (const action of ["amend-amount", "add-investment"]) {
       assert.equal(parseCli(["bot", "recurring", action, "--algoId", "1", "--amount", "5"]).values.amount, "5", action);
@@ -351,6 +397,42 @@ describe("createCliToolRunner with recurring tools", () => {
     assert.equal(calls[0]!.endpoint, "/api/v5/tradingBot/recurring/order-algo");
     assert.equal((calls[0]!.body as Record<string, unknown>)["tag"], "MYBOT");
     assert.equal("aiBuilderCode" in (calls[0]!.body as object), false);
+  });
+
+  it("create with --smartBuy sends the assembled smartBuy object and keeps the --aiBuilderCode tag", async () => {
+    const { run, calls } = recorder();
+    await handleBotRecurringCommand(run, "create", vals({
+      stgyName: "n", recurringList: '[{"ccy":"BTC","ratio":"1"}]', period: "daily", recurringTime: "0",
+      timeZone: "8", amt: "10", investmentCcy: "USDT", tdMode: "cash", smartBuy: SMART_BUY, aiBuilderCode: "MYBOT",
+    }), false);
+    const body = calls[0]!.body as Record<string, unknown>;
+    assert.deepEqual(body["smartBuy"], JSON.parse(SMART_BUY));
+    assert.equal(body["tag"], "MYBOT");
+  });
+
+  it("create with an invalid --smartBuy (two rules on a side) is rejected before any HTTP call", async () => {
+    const { run, calls } = recorder();
+    const twoRules = '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"},{"trigger":"1.3","multiplier":"0.4"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}';
+    await assert.rejects(
+      async () => handleBotRecurringCommand(run, "create", vals({
+        stgyName: "n", recurringList: '[{"ccy":"BTC","ratio":"1"}]', period: "daily", recurringTime: "0",
+        timeZone: "8", amt: "10", investmentCcy: "USDT", tdMode: "cash", smartBuy: twoRules,
+      }), false),
+      /exactly one/,
+    );
+    assert.equal(calls.length, 0);
+  });
+
+  it("amend-smart-buy posts {algoId, smartBuy} to amend-smart-buy; omitted --smartBuy posts smartBuy:null", async () => {
+    const full = recorder([]);
+    await handleBotRecurringCommand(full.run, "amend-smart-buy", vals({ algoId: "77", smartBuy: SMART_BUY }), false);
+    assert.equal(full.calls[0]!.endpoint, "/api/v5/tradingBot/recurring/amend-smart-buy");
+    assert.deepEqual(full.calls[0]!.body, { algoId: "77", smartBuy: JSON.parse(SMART_BUY) });
+    assert.match(output(), /Smart Buy amended: 77 \(OK\)/);
+
+    const close = recorder([]);
+    await handleBotRecurringCommand(close.run, "amend-smart-buy", vals({ algoId: "77" }), false);
+    assert.deepEqual(close.calls[0]!.body, { algoId: "77", smartBuy: null });
   });
 
   it("stop sends the array body and an empty-data amend prints OK end to end", async () => {

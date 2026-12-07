@@ -285,6 +285,10 @@ okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-price-range --algoId <id> --recurringList '[{"ccy":"BTC","minPx":"80000","maxPx":"120000"}]'
 okx bot recurring amend-amount --algoId <id> --amount 20
 okx bot recurring amend-time --algoId <id> --recurringTimeType 1 --period monthly --recurringDay 1 --recurringTime 11 --timeZone 8
+okx bot recurring amend-smart-buy --algoId <id> --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
+# Smart Buy: basis COST_BASIS | MOVING_AVERAGE (+ "period":"30") | AHR999_INDEX; exactly one rule per side.
+# amend-smart-buy replaces the WHOLE config; omitting --smartBuy (or --smartBuy null) CLOSES Smart Buy.
+# create accepts the same --smartBuy JSON; omit it for a plain recurring buy.
 okx bot recurring add-investment --algoId <id> --amount 20
 ```
 
@@ -652,6 +656,10 @@ okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-price-range --algoId <id> --recurringList '[{"ccy":"BTC","minPx":"80000","maxPx":"120000"}]'
 okx bot recurring amend-amount --algoId <id> --amount 20
 okx bot recurring amend-time --algoId <id> --recurringTimeType 1 --period monthly --recurringDay 1 --recurringTime 11 --timeZone 8
+okx bot recurring amend-smart-buy --algoId <id> --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
+# 智能定投：basis 取 COST_BASIS | MOVING_AVERAGE（需 "period":"30"）| AHR999_INDEX；高于/低于阈值两侧各且仅一条规则。
+# amend-smart-buy 会整体替换配置；省略 --smartBuy（或 --smartBuy null）即关闭智能定投。
+# create 同样支持 --smartBuy；省略则创建普通定投。
 okx bot recurring add-investment --algoId <id> --amount 20
 ```
 

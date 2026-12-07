@@ -44,6 +44,8 @@ interface CreateOpts {
   tradeQuoteCcy?: string;
   source?: string;
   recurringTimeType?: string;
+  /** Smart Buy config as a JSON string; omitted creates a plain recurring buy. */
+  smartBuy?: string;
   aiBuilderCode?: string;
   json: boolean;
 }
@@ -252,4 +254,17 @@ export function cmdRecurringAmendTime(
 ): Promise<void> {
   const { json, ...args } = opts;
   return simpleAction(run, "recurring_amend_time", args, "Recurring Buy time amended", { algoId: opts.algoId, json });
+}
+
+/**
+ * Replace the whole Smart Buy config. An omitted --smartBuy is NOT "keep current": the tool sends
+ * `smartBuy: null`, which closes Smart Buy (contract §4.3).
+ */
+export function cmdRecurringAmendSmartBuy(
+  run: ToolRunner,
+  opts: { algoId: string; smartBuy?: string; json: boolean },
+): Promise<void> {
+  const args: Record<string, unknown> = { algoId: opts.algoId };
+  if (opts.smartBuy !== undefined) args["smartBuy"] = opts.smartBuy;
+  return simpleAction(run, "recurring_amend_smart_buy", args, "Recurring Buy Smart Buy amended", opts);
 }

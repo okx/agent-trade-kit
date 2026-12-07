@@ -254,6 +254,8 @@ export interface CliValues {
   interval?: string;
   // smart portfolio add-investment / edit-portfolio (parsed only for those commands, see command-options.ts)
   addInvest?: string;
+  // recurring buy create / amend-smart-buy (parsed only for those commands, see command-options.ts)
+  smartBuy?: string;
   // recurring buy
   recurringList?: string;
   recurringDay?: string;

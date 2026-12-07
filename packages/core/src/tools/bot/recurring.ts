@@ -17,6 +17,7 @@ import {
   readSchedule,
   requireStrategyName,
 } from "./recurring-validation.js";
+import { SMART_BUY_PROP, parseSmartBuy, withSmartBuyErrorHints } from "./recurring-smart-buy.js";
 import { normalizeRecurringWrite } from "./write-result.js";
 import { NetworkError, OkxApiError, OkxMcpError } from "../../utils/errors.js";
 
@@ -147,6 +148,7 @@ const createOrderHandlerUnguarded: Handler = async (rawArgs, context) => {
   const recurringTimeType = readString(args, "recurringTimeType");
   assertEnum(recurringTimeType, "recurringTimeType", TIME_TYPES);
   const source = parseSource(readString(args, "source"));
+  const smartBuy = parseSmartBuy(readString(args, "smartBuy"));
 
   const response = await context.client.privatePost(
     `${BASE}/order-algo`,
@@ -161,6 +163,7 @@ const createOrderHandlerUnguarded: Handler = async (rawArgs, context) => {
       tradeQuoteCcy: readString(args, "tradeQuoteCcy"),
       source,
       recurringTimeType,
+      smartBuy, // null (plain recurring buy) is dropped by compactObject
       tag: context.config.sourceTag,
     }),
     privateRateLimit("recurring_create_order", RPS),
@@ -221,6 +224,19 @@ const amendTimeHandler: Handler = async (rawArgs, context) => {
     `${BASE}/amend-recurring-time`,
     compactObject({ algoId, recurringTimeType, ...schedule }),
     privateRateLimit("recurring_amend_time", RPS),
+  );
+  return normalizeRecurringWrite(response);
+};
+
+const amendSmartBuyHandler: Handler = async (rawArgs, context) => {
+  const args = asRecord(rawArgs);
+  const algoId = requireString(args, "algoId");
+  // Whole-config replace. Omitted / null closes Smart Buy, so the key is always sent (never compacted away).
+  const smartBuy = parseSmartBuy(readString(args, "smartBuy"));
+  const response = await context.client.privatePost(
+    `${BASE}/amend-smart-buy`,
+    { algoId, smartBuy },
+    privateRateLimit("recurring_amend_smart_buy", RPS),
   );
   return normalizeRecurringWrite(response);
 };
@@ -303,6 +319,10 @@ export function registerRecurringTools(): ToolSpec[] {
           tradeQuoteCcy: { type: "string", description: "Quote currency for trading (optional)" },
           source: { type: "string", description: "Funding sources, comma-separated: 1=trading, 2=funding, 3=simple earn (default 1)" },
           recurringTimeType: { type: "string", enum: ["1", "2"], description: "1=custom time (default), 2=immediate trigger" },
+          smartBuy: {
+            ...SMART_BUY_PROP,
+            description: `Optional. Omit for a plain fixed-amount recurring buy. ${SMART_BUY_PROP.description}`,
+          },
         },
         required: ["stgyName", "recurringList", "period", "recurringTime", "timeZone", "amt", "investmentCcy", "tdMode"],
       },
@@ -416,6 +436,29 @@ export function registerRecurringTools(): ToolSpec[] {
         asRecord(args)["recurringTimeType"] === "2"
           ? { checkHint: CHECK_BUY, duplicates: true }
           : { checkHint: CHECK_STATE, duplicates: false }),
+    },
+    {
+      name: "recurring_amend_smart_buy",
+      title: "Recurring Buy Amend Smart Buy",
+      module: "bot.recurring",
+      description:
+        "Turn on, change, switch or close Smart Buy of a Recurring Buy strategy. Replaces the WHOLE Smart Buy config (nothing is merged): always pass the complete object. " +
+        "[CAUTION] Omitting smartBuy (or passing null) CLOSES Smart Buy; confirm with the user before doing that. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
+      isWrite: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      inputSchema: {
+        type: "object",
+        properties: {
+          algoId: ALGO_ID_PROP,
+          smartBuy: {
+            ...SMART_BUY_PROP,
+            description: `Complete new config. Omit (or "null") to CLOSE Smart Buy. ${SMART_BUY_PROP.description}`,
+          },
+        },
+        required: ["algoId"],
+      },
+      handler: idempotentWrite(withSmartBuyErrorHints(amendSmartBuyHandler)),
     },
     {
       name: "recurring_add_investment",

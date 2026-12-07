@@ -39,13 +39,14 @@ export const GLOBAL_OPTIONS: readonly string[] = [
  */
 export const STRICT_ONLY_OPTIONS = {
   addInvest: { type: "string" },
+  smartBuy: { type: "string" },
 } as const;
 
 const STRICT_COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   // ── Recurring Buy ─────────────────────────────────────────────────────────
   "bot recurring create": [
     "stgyName", "recurringList", "period", "recurringDay", "recurringHour", "recurringTime", "timeZone",
-    "amt", "investmentCcy", "tdMode", "algoClOrdId", "tradeQuoteCcy", "source", "recurringTimeType", "aiBuilderCode",
+    "amt", "investmentCcy", "tdMode", "algoClOrdId", "tradeQuoteCcy", "source", "recurringTimeType", "smartBuy", "aiBuilderCode",
   ],
   "bot recurring orders": ["history", "algoId", "after", "before", "limit"],
   "bot recurring details": ["algoId"],
@@ -59,6 +60,7 @@ const STRICT_COMMAND_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   "bot recurring amend-time": [
     "algoId", "recurringTimeType", "period", "timeZone", "recurringDay", "recurringHour", "recurringTime",
   ],
+  "bot recurring amend-smart-buy": ["algoId", "smartBuy"],
   "bot recurring add-investment": ["algoId", "amount", "amt"],
   // ── Smart Portfolio ───────────────────────────────────────────────────────
   "bot smart-portfolio orders": ["history", "algoId", "instId", "state", "instType", "after", "before", "limit"],

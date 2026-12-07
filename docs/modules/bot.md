@@ -11,7 +11,7 @@ Strategy trading bot tools with sub-module filtering. Requires API key with **Re
 | `bot.grid` | 9 | Spot Grid, Contract Grid, Moon Grid strategies |
 | `bot.dca` | 9 | DCA (Martingale) strategies |
 | `bot.smartportfolio` | 12 | Smart Portfolio strategies (auto-rebalancing multi-asset portfolio) |
-| `bot.recurring` | 12 (CLI only) | Recurring Buy strategies (periodic fixed-amount buys of a coin basket) |
+| `bot.recurring` | 13 (CLI only) | Recurring Buy strategies (periodic fixed-amount buys of a coin basket) |
 
 **Module aliases:**
 - `bot` → `bot.grid` only (the default bot sub-module)
@@ -101,6 +101,7 @@ These are core tool specs behind the `okx bot recurring <sub>` commands. The mod
 | `recurring_amend_price_range` | Change the per-coin price range in which it may buy |
 | `recurring_amend_amount` | Change the amount invested per cycle |
 | `recurring_amend_time` | Change the schedule (`recurringTimeType=2` buys immediately) |
+| `recurring_amend_smart_buy` | Turn on / change / switch / close Smart Buy (replaces the whole config; one rule per side; omitting `smartBuy` closes it) |
 | `recurring_add_investment` | Add an extra one-off investment (real trade) |
 
 ### Important: `tdMode` and `acctLv`
@@ -236,6 +237,9 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
+# Smart Buy: whole-config replace, exactly one rule per side; omitting --smartBuy closes it
+okx bot recurring amend-smart-buy --algoId <id> \
+  --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20
 ```
 
@@ -254,7 +258,7 @@ okx bot recurring add-investment --algoId <id> --amount 20
 | `bot.grid` | 9 | 现货网格、合约网格、Moon Grid 策略 |
 | `bot.dca` | 9 | DCA（马丁格尔）策略 |
 | `bot.smartportfolio` | 12 | 智能组合策略（自动再平衡的多资产组合） |
-| `bot.recurring` | 12（仅 CLI） | 定投策略（按周期定额买入一篮子币） |
+| `bot.recurring` | 13（仅 CLI） | 定投策略（按周期定额买入一篮子币） |
 
 **模块别名：**
 - `bot` → 只有 `bot.grid`（默认的 bot 子模块）
@@ -344,6 +348,7 @@ okx bot recurring add-investment --algoId <id> --amount 20
 | `recurring_amend_price_range` | 修改各币种允许买入的价格区间 |
 | `recurring_amend_amount` | 修改每期投入金额 |
 | `recurring_amend_time` | 修改定投时间（`recurringTimeType=2` 会立即买入） |
+| `recurring_amend_smart_buy` | 开启 / 修改 / 切换 / 关闭智能定投（整体替换配置；每侧仅一条规则；省略 `smartBuy` 即关闭） |
 | `recurring_add_investment` | 追加一笔一次性投入（真实交易） |
 
 ### 重要：`tdMode` 和 `acctLv`
@@ -478,5 +483,8 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
+# 智能定投：整体替换配置，每侧仅一条规则；省略 --smartBuy 即关闭
+okx bot recurring amend-smart-buy --algoId <id> \
+  --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20
 ```
