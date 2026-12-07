@@ -112,12 +112,19 @@ function parseBasis(root: Obj): SmartBuyBasis {
 }
 
 /**
- * Parse the `smartBuy` JSON string. Omitted / empty / "null" means "no Smart Buy" and returns null
- * (create: normal mode; amend: switch to normal mode). Anything else is validated and returned
- * in the exact shape the API expects.
+ * Parse the `smartBuy` JSON string. Omitted / the literal "null" means "no Smart Buy" and returns null
+ * (create: normal mode; amend: switch to normal mode). An explicit empty / whitespace string is
+ * rejected: an unset shell variable must not silently switch an existing strategy to normal mode.
+ * Anything else is validated and returned in the exact shape the API expects.
  */
 export function parseSmartBuy(raw: string | undefined): SmartBuyConfig | null {
-  if (raw === undefined || raw.trim() === "" || raw.trim() === "null") return null;
+  if (raw === undefined) return null;
+  if (raw.trim() === "") {
+    throw new ValidationError(
+      'Parameter "smartBuy" is empty. Omit it or pass the literal null for normal mode, or pass the complete Smart Buy JSON.',
+    );
+  }
+  if (raw.trim() === "null") return null;
   const root = parseJsonObject(raw);
   rejectUnknownKeys(root, ["basis", "params"], "smartBuy");
   const basis = parseBasis(root);

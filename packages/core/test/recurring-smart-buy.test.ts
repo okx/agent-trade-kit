@@ -69,11 +69,11 @@ const VALID_CREATE = {
 };
 
 describe("parseSmartBuy", () => {
-  it("returns null for omitted / empty / 'null'", () => {
+  it("returns null for omitted / 'null' and rejects an explicit empty string", () => {
     assert.equal(parseSmartBuy(undefined), null);
-    assert.equal(parseSmartBuy(""), null);
-    assert.equal(parseSmartBuy("  "), null);
     assert.equal(parseSmartBuy("null"), null);
+    assert.equal(parseSmartBuy(" null "), null);
+    for (const empty of ["", "  ", "\t"]) assert.throws(() => parseSmartBuy(empty), ValidationError);
   });
 
   it("accepts the three contract examples unchanged", () => {
@@ -161,7 +161,7 @@ describe("recurring_create_order — smartBuy", () => {
     assert.equal(body["amt"], "100");
   });
 
-  for (const [label, smartBuy] of [["omitted", undefined], ["'null'", "null"], ["empty", ""]] as const) {
+  for (const [label, smartBuy] of [["omitted", undefined], ["'null'", "null"]] as const) {
     it(`creates a plain recurring buy when smartBuy is ${label}`, async () => {
       const { client, calls } = makeClient([{ algoId: "1", sCode: "0", sMsg: "" }]);
       await tool("recurring_create_order").handler({ ...VALID_CREATE, ...(smartBuy === undefined ? {} : { smartBuy }) }, ctx(client));
@@ -328,15 +328,21 @@ describe("recurring_amend_smart_buy", () => {
     );
   });
 
-  it("tells the agent that details may not confirm the outcome, and that resending the same config is safe", async () => {
+  it("tells the agent that details may not confirm the outcome, and that resending overwrites concurrent changes", async () => {
     const client = { privatePost: async () => { throw new NetworkError("timeout", "/api/v5/tradingBot/recurring/amend-smart-buy"); } };
     await assert.rejects(
       () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
       (err: unknown) => {
         const hint = (err as OkxApiError).suggestion ?? "";
-        return /may not show the Smart Buy config/.test(hint) && /55184/.test(hint);
+        return /may not show the Smart Buy config/.test(hint) && /overwrite any change/.test(hint) && !/\bsafe\b/i.test(hint);
       },
     );
+  });
+
+  it("rejects an explicit empty smartBuy on create too, without any HTTP call", async () => {
+    const { client, calls } = makeClient([{ algoId: "1", sCode: "0", sMsg: "" }]);
+    await assert.rejects(() => tool("recurring_create_order").handler({ ...VALID_CREATE, smartBuy: "" }, ctx(client)), ValidationError);
+    assert.equal(calls.length, 0);
   });
 
   it("guards a 5xx business code too, without rewriting it as a Smart Buy hint", async () => {
@@ -347,11 +353,11 @@ describe("recurring_amend_smart_buy", () => {
     );
   });
 
-  it("treats an empty / whitespace smartBuy as normal mode and rejects a non-string smartBuy", async () => {
+  it("rejects an explicit empty / whitespace smartBuy (an unset variable must not close Smart Buy) and a non-string smartBuy", async () => {
     for (const smartBuy of ["", "   "]) {
       const { client, calls } = makeClient([], ok);
-      await spec().handler({ algoId: "1", smartBuy }, ctx(client));
-      assert.deepEqual(calls[0].payload, { algoId: "1", smartBuy: null });
+      await assert.rejects(() => spec().handler({ algoId: "1", smartBuy }, ctx(client)), ValidationError);
+      assert.equal(calls.length, 0);
     }
     const { client, calls } = makeClient([], ok);
     await assert.rejects(() => spec().handler({ algoId: "1", smartBuy: { basis: "COST_BASIS" } }, ctx(client)), ValidationError);

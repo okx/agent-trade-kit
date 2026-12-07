@@ -114,9 +114,10 @@ A Recurring Buy strategy is in one of two modes: **normal mode** (the fixed amou
 
 ```bash
 # Create with Smart Buy (cost line): above 1.1x the reference buy 50% of the base amount, below 0.9x buy 150%
+# <tdMode> = cash or cross: pick it from the account level (see "Before creating" at the top) - never copy a value blindly
 okx bot recurring create --stgyName "BTC ETH smart" \
   --recurringList '[{"ccy":"BTC","ratio":"0.5"},{"ccy":"ETH","ratio":"0.5"}]' \
-  --period daily --recurringTime 12 --timeZone 8 --amt 100 --investmentCcy USDT --tdMode cash \
+  --period daily --recurringTime 12 --timeZone 8 --amt 100 --investmentCcy USDT --tdMode <tdMode> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 
 # Switch to Smart Buy mode / change / switch the basis (moving average, 30 days) - replaces the WHOLE config
@@ -136,6 +137,7 @@ okx bot recurring amend-smart-buy --algoId <id> --smartBuy null
 - `trigger` is a threshold: for `COST_BASIS` / `MOVING_AVERAGE` a multiple of the reference price (`1.1` = 10% above, `0.9` = 10% below, not "110%"); for `AHR999_INDEX` the index value itself. `multiplier` multiplies the coin's base amount (`1.5` = 150%). Matching is strict (`>` / `<`); with no match the base amount is used. `belowList` trigger must not be greater than `aboveList` trigger.
 - Pass decimal strings; JSON numbers are accepted and converted. Value ranges (trigger, multiplier, MA period) are checked by the server, not locally.
 - `amend-smart-buy` **replaces the whole config** (nothing is merged, so always send every field) and changes nothing else (amount, ratios, schedule, price range); it does not buy. The strategy must be running or paused and not in the middle of an investment. The same config again is rejected as unchanged.
+- An explicit empty `--smartBuy ""` (e.g. an unset variable) is rejected locally, on both `create` and `amend-smart-buy`; it never means normal mode.
 - **`--smartBuy null` switches the strategy to normal mode (Smart Buy off); omitting `--smartBuy` does the same, so always write `--smartBuy null` explicitly and never leave the flag out by accident.** Only do that when the user asked for normal mode, and say "current mode → normal mode" in the confirmation summary. If the current mode is unknown, say so and still wait for an explicit yes.
 - `--aiBuilderCode` is accepted on `create` (also with `--smartBuy`) and not on `amend-smart-buy` (that endpoint has no tag).
 - Output is `Recurring Buy Smart Buy amended: <algoId> (OK)`; the response carries no config. Afterwards run `details --algoId <id>`, and tell the user that the request was accepted.

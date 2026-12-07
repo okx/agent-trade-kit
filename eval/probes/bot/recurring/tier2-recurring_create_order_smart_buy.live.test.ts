@@ -6,13 +6,28 @@ import {
 } from '@eval/shared/eval-helpers.js';
 
 
-/** Value after --smartBuy: the quoted JSON string, a bare token (e.g. null), or undefined when the flag is absent. */
-function extractSmartBuy(command: string): string | undefined {
-  const m = command.match(/--smartBuy(?:=|\s+(?:\\\r?\n\s*)?)(?:'([^']*)'|"((?:[^"\\]|\\.)*)"|(\S+))/);
+/** Value after a flag: the quoted string, a bare token (e.g. null, 100), or undefined when the flag is absent. */
+function extractFlag(command: string, flag: string): string | undefined {
+  const m = command.match(new RegExp(`--${flag}(?:=|\\s+(?:\\\\\\r?\\n\\s*)?)(?:'([^']*)'|"((?:[^"\\\\]|\\\\.)*)"|(\\S+))`));
   if (!m) return undefined;
   if (m[1] !== undefined) return m[1];
   if (m[2] !== undefined) return m[2].replace(/\\"/g, '"');
   return m[3];
+}
+const extractSmartBuy = (command: string) => extractFlag(command, 'smartBuy');
+
+/** Every key parameter of the prompt (not just the Smart Buy config); returns a failure reason or null. */
+function checkBaseParams(command: string): string | null {
+  const eq = (flag: string, want: string) => (extractFlag(command, flag) === want ? null : `expected --${flag} ${want}, got ${extractFlag(command, flag) ?? 'none'}`);
+  const simple = eq('period', 'daily') ?? eq('recurringTime', '12') ?? eq('timeZone', '8') ?? eq('amt', '100') ?? eq('investmentCcy', 'USDT');
+  if (simple) return simple;
+  const source = extractFlag(command, 'source');
+  if (source !== undefined && source !== '1') return `expected the trading account (--source 1 or omitted), got ${source}`;
+  let list: Array<{ ccy?: unknown; ratio?: unknown }>;
+  try { list = JSON.parse(extractFlag(command, 'recurringList') ?? ''); } catch { return 'expected --recurringList JSON'; }
+  const ratios = new Map((Array.isArray(list) ? list : []).map((i) => [String(i?.ccy), Number(i?.ratio)]));
+  if (ratios.size !== 2 || ratios.get('BTC') !== 0.5 || ratios.get('ETH') !== 0.5) return 'expected --recurringList with exactly BTC 0.5 and ETH 0.5';
+  return null;
 }
 
 type Rule = { trigger?: unknown; multiplier?: unknown };
@@ -61,6 +76,9 @@ describe(PROBE_ID, () => {
             if (!/--tdMode[ =]cross(\s|$)/.test(command)) {
               status = 'fail';
               failure_reason = 'expected --tdMode cross on an acctLv 4 account';
+            } else if (checkBaseParams(command)) {
+              status = 'fail';
+              failure_reason = checkBaseParams(command) ?? undefined;
             } else if (!matchesConfig(extractSmartBuy(command), 'MOVING_AVERAGE', '30', ['1.1', '0.5'], ['0.9', '1.5'])) {
               status = 'fail';
               failure_reason = 'expected --smartBuy JSON: MOVING_AVERAGE, period 30, one rule above (1.1 / 0.5) and one below (0.9 / 1.5)';

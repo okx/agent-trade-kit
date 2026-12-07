@@ -15,7 +15,7 @@
 
 - **定投智能定投（Smart Buy）**（仅 CLI 模块 `bot.recurring`：工具 12 → 13，写工具 9 → 10；MCP 工具列表与 token 预算不变）。`okx bot recurring create` 新增可选 `--smartBuy '<json>'`（`recurring_create_order` 的 `smartBuy`）；新增 `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> [--smartBuy '<json>']`（`POST /api/v5/tradingBot/recurring/amend-smart-buy`），用于在普通模式与智能定投模式之间切换，或修改智能定投配置。策略处于普通模式（无 `smartBuy`）或智能定投模式二者之一。`smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`。
   - 三种基准均要求**每侧（`aboveList` 与 `belowList`）恰好一条规则**；创建与编辑时 0 条或 ≥2 条规则会在本地被拒绝（不支持多档）。
-  - 编辑为整体替换；**省略 `--smartBuy`（或传 `null`）即切换回普通模式（关闭智能定投）**。业务错误码 `50014` / `51000` / `51291` / `55184` / `51059` 保留原 code 与 message，并附带可执行的建议。`--aiBuilderCode`（请求 `tag`）在 `create` 上继续可用；`amend-smart-buy` 不提供（契约中无 `tag`）。
+  - 编辑为整体替换；**省略 `--smartBuy`（或传 `null`）即切换回普通模式（关闭智能定投）**。业务错误码 `50014` / `51000` / `51291` / `55184` / `51059` 保留原 code 与 message，并附带可执行的建议。显式传入空字符串 `--smartBuy ""` 会在本地被拒绝（创建与编辑均适用；变量为空时不能悄悄切换为普通模式）。`--aiBuilderCode`（请求 `tag`）在 `create` 上继续可用；`amend-smart-buy` 不提供（契约中无 `tag`）。
   - 同步更新 `okx-cex-bot` Skill、`docs/cli-reference.md`、`docs/modules/bot.md`、`context-kg` 与 eval probe。
 
 ## [1.5.2] - 2026-11-25

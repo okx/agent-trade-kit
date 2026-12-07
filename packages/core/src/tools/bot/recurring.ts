@@ -101,7 +101,7 @@ const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the cu
 // amend-smart-buy returns no config and `details` may not show it: the outcome may stay unknown.
 const CHECK_SMART_BUY =
   "run `okx bot recurring details --algoId <id>` for the strategy state (it may not show the Smart Buy config, so the outcome may stay unknown; " +
-  "sending the same complete config again is safe once the user agrees: 55184 means it was already applied)";
+  "resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the complete target config and that risk, and let them decide; 55184 only means the config was identical when the server handled that request)";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
 
 /** A write that can be repeated without a second effect (pause, restart, stop, amend-*). */
