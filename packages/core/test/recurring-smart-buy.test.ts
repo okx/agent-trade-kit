@@ -324,17 +324,17 @@ describe("recurring_amend_smart_buy", () => {
     const client = { privatePost: async () => { throw new NetworkError("timeout", "/api/v5/tradingBot/recurring/amend-smart-buy"); } };
     await assert.rejects(
       () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
-      (err: unknown) => /Do not retry on your own/.test((err as OkxApiError).suggestion ?? "") && /details/.test((err as OkxApiError).suggestion ?? ""),
+      (err: unknown) => /Do not retry on your own/.test((err as OkxApiError).suggestion ?? "") && /orders --algoId/.test((err as OkxApiError).suggestion ?? ""),
     );
   });
 
-  it("tells the agent that details may not confirm the outcome, and that resending overwrites concurrent changes", async () => {
+  it("tells the agent to read the config back with `orders --algoId`, and that resending overwrites concurrent changes", async () => {
     const client = { privatePost: async () => { throw new NetworkError("timeout", "/api/v5/tradingBot/recurring/amend-smart-buy"); } };
     await assert.rejects(
       () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
       (err: unknown) => {
         const hint = (err as OkxApiError).suggestion ?? "";
-        return /may not show the Smart Buy config/.test(hint) && /overwrite any change/.test(hint) && !/\bsafe\b/i.test(hint);
+        return /orders --algoId <id> --json/.test(hint) && /overwrite any change/.test(hint) && !/\bsafe\b/i.test(hint);
       },
     );
   });

@@ -222,6 +222,42 @@ describe("recurring command output", () => {
     await assert.rejects(() => cmdRecurringStop(run, { algoId: "1", json: false }), /51000/);
   });
 
+  it("orders shows the current mode: normal when no smartBuy, the basis (and MA period) from bot.recurring.smartBuy", async () => {
+    const base = { stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT", cycles: "2", totalPnl: "1", pnlRatio: "0.1", cTime: "1699932133373" };
+    const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
+    const rows = [
+      { ...base, algoId: "100" },
+      { ...base, algoId: "101", bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } },
+      { ...base, algoId: "102", bot: { recurring: { smartBuy: { basis: "MOVING_AVERAGE", params: { period: "30", ...rules } } } } },
+      { ...base, algoId: "103", smartBuy: { basis: "AHR999_INDEX", params: rules } },
+      { ...base, algoId: "104", bot: { recurring: { smartBuy: null } } },
+    ];
+    await cmdRecurringOrders(spyRunner(rows).run, { json: false });
+    const lines = output().split("\n");
+    const modeOf = (id: string) => lines.find((l) => l.includes(id))!;
+    assert.match(modeOf("100"), /\bnormal\b/);
+    assert.match(modeOf("101"), /COST_BASIS/);
+    assert.match(modeOf("102"), /MOVING_AVERAGE\/30/);
+    assert.match(modeOf("103"), /AHR999_INDEX/);
+    assert.match(modeOf("104"), /\bnormal\b/);
+    out = [];
+    await cmdRecurringOrders(spyRunner(rows).run, { json: true });
+    const json = JSON.parse(output()) as Array<Record<string, unknown>>;
+    assert.deepEqual((json[1]!["bot"] as { recurring: { smartBuy: unknown } }).recurring.smartBuy, { basis: "COST_BASIS", params: rules });
+  });
+
+  it("details prints the Smart Buy config only when the response carries it", async () => {
+    const detail = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT" };
+    await cmdRecurringDetails(spyRunner([detail]).run, { algoId: "1", json: false });
+    assert.doesNotMatch(output(), /smartBuy|above|below/);
+    out = [];
+    const withCfg = { ...detail, bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] } } } } };
+    await cmdRecurringDetails(spyRunner([withCfg]).run, { algoId: "1", json: false });
+    assert.match(output(), /smartBuy\s+COST_BASIS/);
+    assert.match(output(), /above\s+trigger 1\.1 -> x0\.5/);
+    assert.match(output(), /below\s+trigger 0\.9 -> x1\.5/);
+  });
+
   it("orders prints a table, friendly empty messages, and JSON", async () => {
     const row = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT", cycles: "2", totalPnl: "1", pnlRatio: "0.1", cTime: "1699932133373" };
     await cmdRecurringOrders(spyRunner([row]).run, { json: false });

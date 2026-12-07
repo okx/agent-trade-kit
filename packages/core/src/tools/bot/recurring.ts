@@ -98,10 +98,12 @@ function guardUncertainWrite(handler: Handler, guardFor: (args: ToolArgs) => Wri
 }
 
 const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the current state";
-// amend-smart-buy returns no config and `details` may not show it: the outcome may stay unknown.
+// amend-smart-buy returns no config: read it back from the list endpoint (data[].bot.recurring.smartBuy).
 const CHECK_SMART_BUY =
-  "run `okx bot recurring details --algoId <id>` for the strategy state (it may not show the Smart Buy config, so the outcome may stay unknown; " +
-  "resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the complete target config and that risk, and let them decide; 55184 only means the config was identical when the server handled that request)";
+  "run `okx bot recurring orders --algoId <id> --json` (add --history if the strategy is stopped) and compare its smartBuy with the intended config: " +
+  "equal means the write was applied, different means it was not or the strategy changed in the meantime. " +
+  "Resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the current and the intended config and let them decide; " +
+  "55184 only means the config was identical when the server handled that request";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
 
 /** A write that can be repeated without a second effect (pause, restart, stop, amend-*). */
@@ -492,7 +494,7 @@ export function registerRecurringTools(): ToolSpec[] {
       name: "recurring_get_orders",
       title: "Recurring Buy List",
       module: "bot.recurring",
-      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones.",
+      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current Smart Buy config (bot.recurring.smartBuy) when the strategy is in Smart Buy mode; without it the strategy is in normal mode. Filter by algoId to read one strategy's current mode.",
       isWrite: false,
       inputSchema: {
         type: "object",

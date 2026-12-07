@@ -1,5 +1,6 @@
 import type { ToolRunner } from "@agent-tradekit/core";
 import { outputLine, printJson, printKv, printTable } from "../formatter.js";
+import { smartBuyMode, smartBuyRows } from "./recurring-smart-buy-view.js";
 
 // ---------------------------------------------------------------------------
 // Recurring Buy commands
@@ -79,6 +80,7 @@ export async function cmdRecurringOrders(
       stgyName:      o["stgyName"],
       state:         o["state"],
       period:        o["period"],
+      mode:          smartBuyMode(o),
       amt:           o["amt"],
       investmentCcy: o["investmentCcy"],
       cycles:        o["cycles"],
@@ -116,6 +118,8 @@ export async function cmdRecurringDetails(
     pnlRatio:       detail["pnlRatio"],
     totalAnnRate:   detail["totalAnnRate"],
     createdAt:      formatTime(detail["cTime"]),
+    // Only when the detail endpoint returns the config; its absence here proves nothing (use `orders --algoId`).
+    ...smartBuyRows(detail),
   });
   const coins = detail["recurringList"];
   if (Array.isArray(coins) && coins.length) {

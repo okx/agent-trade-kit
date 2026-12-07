@@ -23,7 +23,7 @@ Expose the OKX Recurring Buy lifecycle (create, list, details, sub-orders, pause
 - `amend-smart-buy` requires an explicit top-level code `"0"` (`requireSuccessCode`): an empty HTTP 200 body / `{}` is reported as an unconfirmed outcome with the "do not retry on your own" guard, not as success. The older recurring writes keep accepting an envelope without a code (backward compatible).
 - `--aiBuilderCode` stays on `create` (becomes `tag`, also with `smartBuy`); it is not offered on `amend-smart-buy` because the contract defines no `tag` there.
 - Rate limit: inherits the module's `RPS = 10`; the contract is silent on this endpoint's own quota.
-- Not covered: `details` / `orders` do not render the current `smartBuy` (read endpoints are not in the contract).
+- Read side: the list endpoints (`orders-algo-pending` / `-history`) return the current config at `data[].bot.recurring.smartBuy` (same field names as the request; confirmed by the owning team, not part of the create/amend contract). `orders` prints a `mode` column and `--json` the full item (`commands/recurring-smart-buy-view.ts`; the top-level `smartBuy` is accepted too, absent = normal mode). `details` prints the config only if its endpoint returns it (not confirmed). The skill reads the current mode with `orders --algoId <id>` and verifies an amend the same way.
 
 ### Alternatives rejected
 

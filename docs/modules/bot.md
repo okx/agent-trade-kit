@@ -221,7 +221,7 @@ okx bot smart-portfolio edit-portfolio --algoId <id> \
 okx bot smart-portfolio stop --algoId <id> --stopType 1
 
 # ── Recurring Buy (CLI only) ──────────────────────────────────────────────────
-okx bot recurring orders [--history] [--algoId <id>]
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" column: normal / COST_BASIS / MOVING_AVERAGE/<days> / AHR999_INDEX; --json has bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 
@@ -467,7 +467,7 @@ okx bot smart-portfolio edit-portfolio --algoId <id> \
 okx bot smart-portfolio stop --algoId <id> --stopType 1
 
 # ── 定投（仅 CLI）──────────────────────────────────────────────────────────────
-okx bot recurring orders [--history] [--algoId <id>]
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" 列：普通 normal / COST_BASIS / MOVING_AVERAGE/<天数> / AHR999_INDEX；--json 含 bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 
