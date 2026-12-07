@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Smart Buy for Recurring Buy** (CLI-only module `bot.recurring`: 12 → 13 tools, writes 9 → 10; MCP tool list and token budget unchanged). `okx bot recurring create` accepts an optional `--smartBuy '<json>'` (`recurring_create_order` `smartBuy`), and the new `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> [--smartBuy '<json>']` (`POST /api/v5/tradingBot/recurring/amend-smart-buy`) turns on, changes, switches or closes it. `smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`.
+- **Smart Buy for Recurring Buy** (CLI-only module `bot.recurring`: 12 → 13 tools, writes 9 → 10; MCP tool list and token budget unchanged). `okx bot recurring create` accepts an optional `--smartBuy '<json>'` (`recurring_create_order` `smartBuy`), and the new `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> [--smartBuy '<json>']` (`POST /api/v5/tradingBot/recurring/amend-smart-buy`) switches a strategy between normal mode and Smart Buy mode, or changes the Smart Buy config. A strategy is in normal mode (no `smartBuy`) or Smart Buy mode. `smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`.
   - **Exactly one rule per side** (`aboveList` and `belowList`) for all three bases; 0 or ≥2 rules are rejected locally on create and amend (multi-tier is not supported).
-  - Amend replaces the whole config; **omitting `--smartBuy` (or `null`) closes Smart Buy**. Business errors `50014` / `51000` / `51291` / `55184` / `51059` keep their code and message and carry an actionable suggestion. `--aiBuilderCode` (request `tag`) keeps working on `create`; it is not offered on `amend-smart-buy` (no `tag` in the contract).
+  - Amend replaces the whole config; **omitting `--smartBuy` (or `null`) switches back to normal mode (Smart Buy off)**. Business errors `50014` / `51000` / `51291` / `55184` / `51059` keep their code and message and carry an actionable suggestion. `--aiBuilderCode` (request `tag`) keeps working on `create`; it is not offered on `amend-smart-buy` (no `tag` in the contract).
   - `okx-cex-bot` skill, `docs/cli-reference.md`, `docs/modules/bot.md`, `context-kg` and eval probes updated.
 
 ## [1.5.2] - 2026-11-25

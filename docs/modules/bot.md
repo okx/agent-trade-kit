@@ -101,7 +101,7 @@ These are core tool specs behind the `okx bot recurring <sub>` commands. The mod
 | `recurring_amend_price_range` | Change the per-coin price range in which it may buy |
 | `recurring_amend_amount` | Change the amount invested per cycle |
 | `recurring_amend_time` | Change the schedule (`recurringTimeType=2` buys immediately) |
-| `recurring_amend_smart_buy` | Turn on / change / switch / close Smart Buy (replaces the whole config; one rule per side; omitting `smartBuy` closes it) |
+| `recurring_amend_smart_buy` | Switch between normal mode and Smart Buy mode, or change the Smart Buy config (replaces the whole config; one rule per side; omitting `smartBuy` switches to normal mode) |
 | `recurring_add_investment` | Add an extra one-off investment (real trade) |
 
 ### Important: `tdMode` and `acctLv`
@@ -237,7 +237,7 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
-# Smart Buy: whole-config replace, exactly one rule per side; omitting --smartBuy closes it
+# Smart Buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to normal mode
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20
@@ -348,7 +348,7 @@ okx bot recurring add-investment --algoId <id> --amount 20
 | `recurring_amend_price_range` | 修改各币种允许买入的价格区间 |
 | `recurring_amend_amount` | 修改每期投入金额 |
 | `recurring_amend_time` | 修改定投时间（`recurringTimeType=2` 会立即买入） |
-| `recurring_amend_smart_buy` | 开启 / 修改 / 切换 / 关闭智能定投（整体替换配置；每侧仅一条规则；省略 `smartBuy` 即关闭） |
+| `recurring_amend_smart_buy` | 在普通模式与智能定投模式之间切换，或修改智能定投配置（整体替换配置；每侧仅一条规则；省略 `smartBuy` 即切换为普通模式） |
 | `recurring_add_investment` | 追加一笔一次性投入（真实交易） |
 
 ### 重要：`tdMode` 和 `acctLv`
@@ -483,7 +483,7 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
-# 智能定投：整体替换配置，每侧仅一条规则；省略 --smartBuy 即关闭
+# 智能定投：整体替换配置，每侧仅一条规则；省略 --smartBuy 即切换为普通模式
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20

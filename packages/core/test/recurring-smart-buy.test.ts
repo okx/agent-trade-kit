@@ -104,6 +104,8 @@ describe("parseSmartBuy", () => {
     ["unknown params key", json({ ...COST_BASIS, params: { ...COST_BASIS.params, above: [] } }), /above/],
     ["MA without period", json({ basis: "MOVING_AVERAGE", params: COST_BASIS.params }), /period/],
     ["MA non-integer period", json({ ...MA30, params: { ...MA30.params, period: "3.5" } }), /period/],
+    ["MA zero period", json({ ...MA30, params: { ...MA30.params, period: "0" } }), /period/],
+    ["MA negative period", json({ ...MA30, params: { ...MA30.params, period: "-1" } }), /period/],
     ["COST_BASIS with period", json({ ...COST_BASIS, params: { ...COST_BASIS.params, period: "30" } }), /period/],
     ["AHR999 with period", json({ ...AHR999, params: { ...AHR999.params, period: "30" } }), /period/],
     ["aboveList missing", json({ basis: "COST_BASIS", params: { belowList: COST_BASIS.params.belowList } }), /aboveList/],
@@ -206,7 +208,8 @@ describe("recurring_amend_smart_buy", () => {
     assert.deepEqual(schema.required, ["algoId"]);
     assert.equal(schema.properties["smartBuy"].type, "string");
     assert.match(schema.properties["smartBuy"].description ?? "", /exactly one rule/i);
-    assert.match(spec().description, /omit.*close|close.*omit/i);
+    assert.match(spec().description, /omit.*normal mode/i);
+    assert.match(schema.properties["smartBuy"].description ?? "", /omit.*normal mode/i);
     assert.doesNotMatch(`${spec().description} ${schema.properties["smartBuy"].description}`, /multi-?tier|multiple (tiers|rules)/i);
   });
 
@@ -223,7 +226,7 @@ describe("recurring_amend_smart_buy", () => {
     ["omitted", { algoId: "1234567890123456789" }],
     ["'null'", { algoId: "1234567890123456789", smartBuy: "null" }],
   ] as const) {
-    it(`closes Smart Buy explicitly (smartBuy: null) when smartBuy is ${label}`, async () => {
+    it(`switches to normal mode explicitly (smartBuy: null) when smartBuy is ${label}`, async () => {
       const { client, calls } = makeClient([], ok);
       await spec().handler(args, ctx(client));
       const body = calls[0].payload as Record<string, unknown>;
@@ -323,5 +326,35 @@ describe("recurring_amend_smart_buy", () => {
       () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
       (err: unknown) => /Do not retry on your own/.test((err as OkxApiError).suggestion ?? "") && /details/.test((err as OkxApiError).suggestion ?? ""),
     );
+  });
+
+  it("tells the agent that details may not confirm the outcome, and that resending the same config is safe", async () => {
+    const client = { privatePost: async () => { throw new NetworkError("timeout", "/api/v5/tradingBot/recurring/amend-smart-buy"); } };
+    await assert.rejects(
+      () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
+      (err: unknown) => {
+        const hint = (err as OkxApiError).suggestion ?? "";
+        return /may not show the Smart Buy config/.test(hint) && /55184/.test(hint);
+      },
+    );
+  });
+
+  it("guards a 5xx business code too, without rewriting it as a Smart Buy hint", async () => {
+    const client = { privatePost: async () => { throw new OkxApiError("server error", { code: "500" }); } };
+    await assert.rejects(
+      () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
+      (err: unknown) => (err as OkxApiError).code === "500" && /Do not retry on your own/.test((err as OkxApiError).suggestion ?? ""),
+    );
+  });
+
+  it("treats an empty / whitespace smartBuy as normal mode and rejects a non-string smartBuy", async () => {
+    for (const smartBuy of ["", "   "]) {
+      const { client, calls } = makeClient([], ok);
+      await spec().handler({ algoId: "1", smartBuy }, ctx(client));
+      assert.deepEqual(calls[0].payload, { algoId: "1", smartBuy: null });
+    }
+    const { client, calls } = makeClient([], ok);
+    await assert.rejects(() => spec().handler({ algoId: "1", smartBuy: { basis: "COST_BASIS" } }, ctx(client)), ValidationError);
+    assert.equal(calls.length, 0);
   });
 });

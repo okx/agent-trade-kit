@@ -131,7 +131,7 @@ describe("handleBotRecurringCommand routing (named flags only)", () => {
     assert.match(output(), /Recurring Buy Smart Buy amended: 9 \(OK\)/);
   });
 
-  it("amend-smart-buy without --smartBuy sends only algoId (the tool turns that into a close)", async () => {
+  it("amend-smart-buy without --smartBuy sends only algoId (the tool turns that into normal mode)", async () => {
     const { run, captured } = spyRunner([]);
     await handleBotRecurringCommand(run, "amend-smart-buy", vals({ algoId: "9" }), false);
     assert.deepEqual(captured.args, { algoId: "9" });
@@ -430,9 +430,9 @@ describe("createCliToolRunner with recurring tools", () => {
     assert.deepEqual(full.calls[0]!.body, { algoId: "77", smartBuy: JSON.parse(SMART_BUY) });
     assert.match(output(), /Smart Buy amended: 77 \(OK\)/);
 
-    const close = recorder([]);
-    await handleBotRecurringCommand(close.run, "amend-smart-buy", vals({ algoId: "77" }), false);
-    assert.deepEqual(close.calls[0]!.body, { algoId: "77", smartBuy: null });
+    const normal = recorder([]);
+    await handleBotRecurringCommand(normal.run, "amend-smart-buy", vals({ algoId: "77" }), false);
+    assert.deepEqual(normal.calls[0]!.body, { algoId: "77", smartBuy: null });
   });
 
   it("stop sends the array body and an empty-data amend prints OK end to end", async () => {

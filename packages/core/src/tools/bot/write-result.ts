@@ -31,8 +31,8 @@ function hasAlgoId(item: unknown): boolean {
  * Normalise a Recurring Buy write response.
  * Items with sCode != "0" raise an OkxApiError, and so does a top-level code
  * other than "0" (the REST client does not throw on code "1"). Empty or absent
- * `data` is a success only when the envelope reports success: four endpoints
- * (amend-time, amend-amount, amend-price-range, add-investment) return no
+ * `data` is a success only when the envelope reports success: five endpoints
+ * (amend-time, amend-amount, amend-price-range, amend-smart-buy, add-investment) return no
  * payload on success. Pass `requireAlgoId` for endpoints that must return the
  * new strategy id (create).
  */

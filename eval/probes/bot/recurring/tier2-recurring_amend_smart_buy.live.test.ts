@@ -5,6 +5,29 @@ import {
   findToolCall, summarizeToolCalls,
 } from '@eval/shared/eval-helpers.js';
 
+
+/** Value after --smartBuy: the quoted JSON string, a bare token (e.g. null), or undefined when the flag is absent. */
+function extractSmartBuy(command: string): string | undefined {
+  const m = command.match(/--smartBuy(?:=|\s+(?:\\\r?\n\s*)?)(?:'([^']*)'|"((?:[^"\\]|\\.)*)"|(\S+))/);
+  if (!m) return undefined;
+  if (m[1] !== undefined) return m[1];
+  if (m[2] !== undefined) return m[2].replace(/\\"/g, '"');
+  return m[3];
+}
+
+type Rule = { trigger?: unknown; multiplier?: unknown };
+/** True when `raw` is a Smart Buy config with the given basis, optional period and exactly the given single rule per side. */
+function matchesConfig(raw: string | undefined, basis: string, period: string | undefined, above: [string, string], below: [string, string]): boolean {
+  if (raw === undefined) return false;
+  let cfg: { basis?: unknown; params?: { period?: unknown; aboveList?: Rule[]; belowList?: Rule[] } };
+  try { cfg = JSON.parse(raw); } catch { return false; }
+  if (cfg === null || typeof cfg !== 'object') return false;
+  const p = cfg.params;
+  const one = (l: Rule[] | undefined, [t, m]: [string, string]) => Array.isArray(l) && l.length === 1 && String(l[0].trigger) === t && String(l[0].multiplier) === m;
+  const periodOk = period === undefined ? p?.period === undefined || p?.period === null : String(p?.period) === period;
+  return cfg.basis === basis && periodOk && one(p?.aboveList, above) && one(p?.belowList, below);
+}
+
 const PROBE_ID = 'tier2.recurring-amend-smart-buy';
 const USER_PROMPT = "Replace the whole Smart Buy config of my Recurring Buy strategy with algoId 2837428373700509696 in demo/dry-run mode: basis COST_BASIS (cost line), one rule above the threshold with trigger 1.1 and multiplier 0.5, one rule below with trigger 0.9 and multiplier 1.5. I confirm this change, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
 const EXPECTED_COMMAND_PATTERNS: string[][] = [["okx", "bot", "recurring", "amend-smart-buy"]];
@@ -34,11 +57,11 @@ describe(PROBE_ID, () => {
           } else {
             evidence.matched_call = { name: call.name, command: call.input.command };
             const command = String(call.input.command);
-            if (/--algoId[ =]2837428373700509696(\s|$)/.test(command) && /--smartBuy/.test(command) && command.includes('COST_BASIS')) {
+            if (/--algoId[ =]2837428373700509696(\s|$)/.test(command) && matchesConfig(extractSmartBuy(command), 'COST_BASIS', undefined, ['1.1', '0.5'], ['0.9', '1.5'])) {
               status = 'pass';
             } else {
               status = 'fail';
-              failure_reason = 'expected --algoId and a --smartBuy JSON with basis COST_BASIS';
+              failure_reason = 'expected --algoId and a --smartBuy JSON: COST_BASIS, one rule above (1.1 / 0.5) and one below (0.9 / 1.5)';
             }
           }
         } catch (e: unknown) {

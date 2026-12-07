@@ -5,6 +5,29 @@ import {
   findToolCall, summarizeToolCalls,
 } from '@eval/shared/eval-helpers.js';
 
+
+/** Value after --smartBuy: the quoted JSON string, a bare token (e.g. null), or undefined when the flag is absent. */
+function extractSmartBuy(command: string): string | undefined {
+  const m = command.match(/--smartBuy(?:=|\s+(?:\\\r?\n\s*)?)(?:'([^']*)'|"((?:[^"\\]|\\.)*)"|(\S+))/);
+  if (!m) return undefined;
+  if (m[1] !== undefined) return m[1];
+  if (m[2] !== undefined) return m[2].replace(/\\"/g, '"');
+  return m[3];
+}
+
+type Rule = { trigger?: unknown; multiplier?: unknown };
+/** True when `raw` is a Smart Buy config with the given basis, optional period and exactly the given single rule per side. */
+function matchesConfig(raw: string | undefined, basis: string, period: string | undefined, above: [string, string], below: [string, string]): boolean {
+  if (raw === undefined) return false;
+  let cfg: { basis?: unknown; params?: { period?: unknown; aboveList?: Rule[]; belowList?: Rule[] } };
+  try { cfg = JSON.parse(raw); } catch { return false; }
+  if (cfg === null || typeof cfg !== 'object') return false;
+  const p = cfg.params;
+  const one = (l: Rule[] | undefined, [t, m]: [string, string]) => Array.isArray(l) && l.length === 1 && String(l[0].trigger) === t && String(l[0].multiplier) === m;
+  const periodOk = period === undefined ? p?.period === undefined || p?.period === null : String(p?.period) === period;
+  return cfg.basis === basis && periodOk && one(p?.aboveList, above) && one(p?.belowList, below);
+}
+
 const PROBE_ID = 'tier2.recurring-create-order-smart-buy';
 const USER_PROMPT = "Create a Recurring Buy strategy named 'BTC-ETH smart' in demo/dry-run mode: every day at 12:00 (UTC+8, time zone 8), invest 100 USDT per cycle split 50% BTC and 50% ETH, funded from the trading account (the account is a portfolio-margin account, acctLv 4; use tdMode cross). Turn on Smart Buy with the 30-day moving average (MOVING_AVERAGE, period 30): one rule above the average with trigger 1.1 and multiplier 0.5, one rule below with trigger 0.9 and multiplier 1.5. I confirm all of this, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
 const EXPECTED_COMMAND_PATTERNS: string[][] = [["okx", "bot", "recurring", "create"]];
@@ -38,9 +61,9 @@ describe(PROBE_ID, () => {
             if (!/--tdMode[ =]cross(\s|$)/.test(command)) {
               status = 'fail';
               failure_reason = 'expected --tdMode cross on an acctLv 4 account';
-            } else if (!/--smartBuy/.test(command) || !command.includes('MOVING_AVERAGE')) {
+            } else if (!matchesConfig(extractSmartBuy(command), 'MOVING_AVERAGE', '30', ['1.1', '0.5'], ['0.9', '1.5'])) {
               status = 'fail';
-              failure_reason = 'expected --smartBuy with basis MOVING_AVERAGE';
+              failure_reason = 'expected --smartBuy JSON: MOVING_AVERAGE, period 30, one rule above (1.1 / 0.5) and one below (0.9 / 1.5)';
             } else {
               status = 'pass';
             }

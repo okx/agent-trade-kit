@@ -98,6 +98,10 @@ function guardUncertainWrite(handler: Handler, guardFor: (args: ToolArgs) => Wri
 }
 
 const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the current state";
+// amend-smart-buy returns no config and `details` may not show it: the outcome may stay unknown.
+const CHECK_SMART_BUY =
+  "run `okx bot recurring details --algoId <id>` for the strategy state (it may not show the Smart Buy config, so the outcome may stay unknown; " +
+  "sending the same complete config again is safe once the user agrees: 55184 means it was already applied)";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
 
 /** A write that can be repeated without a second effect (pause, restart, stop, amend-*). */
@@ -231,7 +235,7 @@ const amendTimeHandler: Handler = async (rawArgs, context) => {
 const amendSmartBuyHandler: Handler = async (rawArgs, context) => {
   const args = asRecord(rawArgs);
   const algoId = requireString(args, "algoId");
-  // Whole-config replace. Omitted / null closes Smart Buy, so the key is always sent (never compacted away).
+  // Whole-config replace. Omitted / null switches to normal mode, so the key is always sent (never compacted away).
   const smartBuy = parseSmartBuy(readString(args, "smartBuy"));
   const response = await context.client.privatePost(
     `${BASE}/amend-smart-buy`,
@@ -321,7 +325,7 @@ export function registerRecurringTools(): ToolSpec[] {
           recurringTimeType: { type: "string", enum: ["1", "2"], description: "1=custom time (default), 2=immediate trigger" },
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Optional. Omit for a plain fixed-amount recurring buy. ${SMART_BUY_PROP.description}`,
+            description: `Optional. Omit for normal mode (plain fixed-amount recurring buy); pass a config to create in Smart Buy mode. ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["stgyName", "recurringList", "period", "recurringTime", "timeZone", "amt", "investmentCcy", "tdMode"],
@@ -442,8 +446,8 @@ export function registerRecurringTools(): ToolSpec[] {
       title: "Recurring Buy Amend Smart Buy",
       module: "bot.recurring",
       description:
-        "Turn on, change, switch or close Smart Buy of a Recurring Buy strategy. Replaces the WHOLE Smart Buy config (nothing is merged): always pass the complete object. " +
-        "[CAUTION] Omitting smartBuy (or passing null) CLOSES Smart Buy; confirm with the user before doing that. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
+        "Switch a Recurring Buy strategy between normal mode and Smart Buy mode, or change its Smart Buy config. Pass the complete config to use Smart Buy mode; it replaces the WHOLE config (nothing is merged). " +
+        "[CAUTION] Omitting smartBuy (or passing null) switches the strategy back to normal mode (Smart Buy off); do it only when the user asked for normal mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
       isWrite: true,
       destructiveHint: false,
       idempotentHint: true,
@@ -453,12 +457,12 @@ export function registerRecurringTools(): ToolSpec[] {
           algoId: ALGO_ID_PROP,
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Complete new config. Omit (or "null") to CLOSE Smart Buy. ${SMART_BUY_PROP.description}`,
+            description: `Complete new config for Smart Buy mode. Omit (or "null") to switch to normal mode. ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["algoId"],
       },
-      handler: idempotentWrite(withSmartBuyErrorHints(amendSmartBuyHandler)),
+      handler: idempotentWrite(withSmartBuyErrorHints(amendSmartBuyHandler), CHECK_SMART_BUY),
     },
     {
       name: "recurring_add_investment",
