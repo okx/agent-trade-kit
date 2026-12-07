@@ -863,7 +863,8 @@ describe("recurring read tools", () => {
       recurring_get_sub_orders: { algoId: "1" },
     };
     for (const spec of SPECS) {
-      const { calls } = await run(spec.name, args[spec.name]!);
+      // A real response always carries the success code (amend-smart-buy requires it).
+      const { calls } = await run(spec.name, args[spec.name]!, DEFAULT_DATA, undefined, { code: "0" });
       assert.deepEqual(calls[0]!.rateLimit, { key: `private:${spec.name}`, capacity: 10, refillPerSecond: 10 }, spec.name);
     }
   });

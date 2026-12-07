@@ -8,7 +8,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { registerRecurringTools } from "../src/tools/bot/recurring.js";
-import { parseSmartBuy } from "../src/tools/bot/recurring-smart-buy.js";
+import { SMART_BUY_PROP, parseSmartBuy } from "../src/tools/bot/recurring-smart-buy.js";
 import { NetworkError, OkxApiError, ValidationError } from "../src/utils/errors.js";
 import type { ToolContext, ToolSpec } from "../src/tools/types.js";
 
@@ -362,5 +362,40 @@ describe("recurring_amend_smart_buy", () => {
     const { client, calls } = makeClient([], ok);
     await assert.rejects(() => spec().handler({ algoId: "1", smartBuy: { basis: "COST_BASIS" } }, ctx(client)), ValidationError);
     assert.equal(calls.length, 0);
+  });
+
+  for (const [label, raw] of [
+    ["no envelope", undefined],
+    ["empty envelope {}", {}],
+    ["empty code", { code: "" }],
+    ["null code", { code: null }],
+  ] as const) {
+    it(`does not report success when the response carries no success code (${label})`, async () => {
+      const { client } = makeClient([], raw);
+      await assert.rejects(
+        () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
+        (err: unknown) => {
+          const e = err as OkxApiError;
+          return e instanceof OkxApiError && /no success code/.test(e.message) && /Do not retry on your own/.test(e.suggestion ?? "");
+        },
+      );
+    });
+  }
+
+  it("keeps the older recurring writes unchanged: an envelope without a code is still accepted there", async () => {
+    const { client } = makeClient([], {});
+    await tool("recurring_amend_name").handler({ algoId: "1", stgyName: "x" }, ctx(client));
+  });
+});
+
+describe("Smart Buy examples shown to users", () => {
+  const EXAMPLE = /\{"basis":.*?\}\]\}\}/;
+
+  it("the example in the smartBuy schema description parses and passes the local validation", () => {
+    const m = SMART_BUY_PROP.description.match(EXAMPLE);
+    assert.ok(m, "description must contain a complete JSON example");
+    assert.doesNotThrow(() => JSON.parse(m[0]));
+    assert.ok(parseSmartBuy(m[0]) !== null);
+    assert.doesNotMatch(SMART_BUY_PROP.description, /COST_BASIS\|/);
   });
 });

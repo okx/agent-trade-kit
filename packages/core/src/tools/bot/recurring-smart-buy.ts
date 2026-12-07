@@ -145,12 +145,16 @@ export function parseSmartBuy(raw: string | undefined): SmartBuyConfig | null {
   return { basis, params: { ...(period === undefined ? {} : { period }), aboveList, belowList } };
 }
 
+/** A complete, parseable example that passes the local validation. */
+const EX_JSON = '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}';
+
 /** Shared `smartBuy` input-schema fragment (flat string; the nested object is assembled in the handler). */
 export const SMART_BUY_PROP = {
   type: "string",
   description:
-    'Smart Buy config as a JSON object: {"basis":"COST_BASIS|MOVING_AVERAGE|AHR999_INDEX","params":{"period"?:"30","aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}. ' +
-    "Exactly one rule per side (aboveList and belowList) for every basis. period (days) is required for MOVING_AVERAGE only. " +
+    `Smart Buy config as a JSON object, e.g. ${EX_JSON}. ` +
+    "basis is COST_BASIS (cost line), MOVING_AVERAGE (also needs params.period in days, e.g. \"30\") or AHR999_INDEX; period is not allowed for the other two. " +
+    "Exactly one rule per side (aboveList and belowList) for every basis. " +
     "Values are decimal strings; trigger/multiplier/period ranges are enforced by the server.",
 } as const;
 

@@ -377,7 +377,7 @@ describe("createCliToolRunner with recurring tools", () => {
     const client = {
       privatePost: async (endpoint: string, body: unknown) => {
         calls.push({ endpoint, body });
-        return { endpoint, requestTime: "2026-10-22T00:00:00.000Z", data };
+        return { endpoint, requestTime: "2026-10-22T00:00:00.000Z", data, raw: { code: "0", msg: "" } };
       },
     } as unknown as OkxRestClient;
     const config: OkxConfig = {
@@ -506,5 +506,22 @@ describe("checkToolCount excludes CLI-only modules", () => {
     ] as unknown as ReturnType<typeof allToolSpecs>;
     checkToolCount(new Report(), [], () => specs);
     assert.match(output(), /2 tools loaded/);
+  });
+});
+
+describe("Smart Buy usage examples", () => {
+  it("create and amend-smart-buy usage show a complete, parseable --smartBuy JSON (no pseudo-JSON)", () => {
+    const commands = CLI_REGISTRY["bot"]!.subgroups!["recurring"]!.commands!;
+    for (const name of ["create", "amend-smart-buy"]) {
+      const usage = commands[name]!.usage;
+      const m = usage.match(/\{"basis":.*?\}\]\}\}/);
+      assert.ok(m, `${name}: usage must contain a complete JSON example`);
+      const cfg = JSON.parse(m[0]) as { basis: string; params: { aboveList: unknown[]; belowList: unknown[] } };
+      assert.equal(cfg.basis, "COST_BASIS");
+      assert.equal(cfg.params.aboveList.length, 1);
+      assert.equal(cfg.params.belowList.length, 1);
+      assert.doesNotMatch(usage, /COST_BASIS\|MOVING_AVERAGE/);
+      assert.doesNotMatch(usage, /"period"\?:/);
+    }
   });
 });

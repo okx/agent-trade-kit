@@ -242,7 +242,8 @@ const amendSmartBuyHandler: Handler = async (rawArgs, context) => {
     { algoId, smartBuy },
     privateRateLimit("recurring_amend_smart_buy", RPS),
   );
-  return normalizeRecurringWrite(response);
+  // Contract: success is code "0" with data []. An empty/odd 200 body must not be reported as applied.
+  return normalizeRecurringWrite(response, { requireSuccessCode: true });
 };
 
 const getOrderDetailsHandler: Handler = async (rawArgs, context) => {

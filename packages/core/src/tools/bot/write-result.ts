@@ -15,6 +15,13 @@ export interface RecurringWriteOptions {
    * the caller could not act on the strategy and a retry may create a duplicate.
    */
   requireAlgoId?: boolean;
+  /**
+   * The endpoint must answer with an explicit top-level code "0". A missing/empty code (an empty
+   * HTTP 200 body is parsed as `{}`) is not evidence that the server applied the write, so it is
+   * reported as an unconfirmed outcome instead of success. Off by default: the older Recurring
+   * Buy writes keep accepting an envelope without a code.
+   */
+  requireSuccessCode?: boolean;
 }
 
 function isFailedItem(item: unknown): item is Record<string, unknown> {
@@ -51,6 +58,12 @@ export function normalizeRecurringWrite(
   if (topCode !== "" && topCode !== "0") {
     const topMsg = typeof response.raw?.msg === "string" && response.raw.msg !== "" ? response.raw.msg : "Operation failed";
     throw new OkxApiError(`[${topCode}] ${topMsg}`, { code: topCode, endpoint: response.endpoint });
+  }
+  if (options.requireSuccessCode && topCode !== "0") {
+    throw new OkxApiError("The server response carries no success code, so the write cannot be confirmed.", {
+      endpoint: response.endpoint,
+      suggestion: "The change may or may not have been applied. Do not retry on your own: tell the user the outcome is unconfirmed, and let them decide.",
+    });
   }
   if (options.requireAlgoId && !hasAlgoId(items[0])) {
     throw new OkxApiError("The server reported success but returned no algoId, so the strategy cannot be confirmed.", {
