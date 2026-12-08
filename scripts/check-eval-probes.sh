@@ -21,7 +21,7 @@
 #   grid.ts, grid-*.ts, bot-grid*.ts        → bot/grid/
 #   dca.ts, dca-*.ts, bot-dca*.ts           → bot/dca/
 #   smart-portfolio*.ts, smartportfolio*.ts → bot/smart-portfolio/
-#   recurring*.ts, write-result*.ts         → bot/recurring/
+#   recurring*.ts, smart-recurring-buy*.ts, write-result*.ts → bot/recurring/
 #   earn-savings*.ts, savings*.ts           → earn/savings/
 #   earn-onchain*.ts, onchain-earn*.ts      → earn/onchain/
 #   earn-dcd*.ts, dcd*.ts, dual-currency*.ts → earn/dcd/
@@ -73,7 +73,7 @@ for file in $changed_tool_files; do
     grid*|bot-grid*)                     probe_path="bot/grid" ;;
     dca*|bot-dca*)                       probe_path="bot/dca" ;;
     smart-portfolio*|smartportfolio*)    probe_path="bot/smart-portfolio" ;;
-    recurring*|write-result*)            probe_path="bot/recurring" ;;
+    recurring*|smart-recurring-buy*|write-result*) probe_path="bot/recurring" ;;
     earn-savings*|savings*)              probe_path="earn/savings" ;;
     earn-onchain*|onchain-earn*)         probe_path="earn/onchain" ;;
     earn-dcd*|dcd*|dual-currency*)       probe_path="earn/dcd" ;;
