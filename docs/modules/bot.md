@@ -101,7 +101,7 @@ These are core tool specs behind the `okx bot recurring <sub>` commands. The mod
 | `recurring_amend_price_range` | Change the per-coin price range in which it may buy |
 | `recurring_amend_amount` | Change the amount invested per cycle |
 | `recurring_amend_time` | Change the schedule (`recurringTimeType=2` buys immediately) |
-| `recurring_amend_smart_buy` | Switch between normal mode and Smart recurring buy mode, or change the Smart recurring buy config (replaces the whole config; one rule per side; omitting `smartBuy` switches to normal mode) |
+| `recurring_amend_smart_buy` | Switch between Standard mode and a Smart recurring buy mode (Cost basis, MA or AHR999), or change the Smart recurring buy config (replaces the whole config; one rule per side; omitting `smartBuy` switches to Standard mode) |
 | `recurring_add_investment` | Add an extra one-off investment (real trade) |
 
 ### Important: `tdMode` and `acctLv`
@@ -221,7 +221,7 @@ okx bot smart-portfolio edit-portfolio --algoId <id> \
 okx bot smart-portfolio stop --algoId <id> --stopType 1
 
 # ── Recurring Buy (CLI only) ──────────────────────────────────────────────────
-okx bot recurring orders [--history] [--algoId <id>]   # "mode" column: normal (null) / COST_BASIS / MOVING_AVERAGE/<days> / AHR999_INDEX / unknown (missing or unreadable); --json has bot.recurring.smartBuy
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" column: standard (null) / COST_BASIS / MOVING_AVERAGE/<days> / AHR999_INDEX / unknown (missing or unreadable); --json has bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 
@@ -237,7 +237,7 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
-# Smart recurring buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to normal mode; an explicit empty --smartBuy "" is rejected
+# Smart recurring buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to Standard mode; an explicit empty --smartBuy "" is rejected
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20
@@ -467,7 +467,7 @@ okx bot smart-portfolio edit-portfolio --algoId <id> \
 okx bot smart-portfolio stop --algoId <id> --stopType 1
 
 # ── 定投（仅 CLI）──────────────────────────────────────────────────────────────
-okx bot recurring orders [--history] [--algoId <id>]   # "mode" 列：normal（null，普通模式）/ COST_BASIS / MOVING_AVERAGE/<天数> / AHR999_INDEX / unknown（缺失或无法读取）；--json 含 bot.recurring.smartBuy
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" 列：standard（null，普通模式）/ COST_BASIS / MOVING_AVERAGE/<天数> / AHR999_INDEX / unknown（缺失或无法读取）；--json 含 bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 

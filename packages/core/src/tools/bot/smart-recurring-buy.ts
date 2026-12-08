@@ -113,15 +113,15 @@ function parseBasis(root: Obj): SmartBuyBasis {
 
 /**
  * Parse the `smartBuy` JSON string. Omitted / the literal "null" means "no Smart recurring buy" and returns null
- * (create: normal mode; amend: switch to normal mode). An explicit empty / whitespace string is
- * rejected: an unset shell variable must not silently switch an existing strategy to normal mode.
+ * (create: Standard mode; amend: switch to Standard mode). An explicit empty / whitespace string is
+ * rejected: an unset shell variable must not silently switch an existing strategy to Standard mode.
  * Anything else is validated and returned in the exact shape the API expects.
  */
 export function parseSmartBuy(raw: string | undefined): SmartBuyConfig | null {
   if (raw === undefined) return null;
   if (raw.trim() === "") {
     throw new ValidationError(
-      'Parameter "smartBuy" is empty. Omit it or pass the literal null for normal mode, or pass the complete Smart recurring buy JSON.',
+      'Parameter "smartBuy" is empty. Omit it or pass the literal null for Standard mode, or pass the complete Smart recurring buy JSON.',
     );
   }
   if (raw.trim() === "null") return null;
@@ -160,10 +160,10 @@ export const SMART_BUY_PROP = {
 
 /** Business codes of amend-smart-buy that deserve an actionable hint (contract §5). No hint may say "retry": see isUncertainOutcome. */
 const SMART_BUY_ERROR_HINTS: Readonly<Record<string, string>> = {
-  "50014": "A required parameter is missing: pass --algoId and, to use Smart recurring buy mode, a complete --smartBuy object with basis and params.",
+  "50014": "A required parameter is missing: pass --algoId and, to use a Smart recurring buy mode, a complete --smartBuy object with basis and params.",
   "51000": "A Smart recurring buy value was rejected: check basis, the MA period, the trigger/multiplier ranges and that the belowList trigger is not greater than the aboveList trigger. Allowed ranges are set by the server.",
   "51291": "The strategy does not exist or is not accessible: check the algoId with `okx bot recurring orders` (it must be a Recurring Buy strategy of this account).",
-  "55184": "Nothing changed: the strategy already has this exact Smart recurring buy config (or the strategy is already in normal mode). No action is needed unless the user wants a different config.",
+  "55184": "Nothing changed: the strategy already has this exact Smart recurring buy config (or the strategy is already in Standard mode). No action is needed unless the user wants a different config.",
   "51059": "The strategy cannot be edited in its current state: it must be running or paused and not in the middle of an investment. Check `okx bot recurring details --algoId <id>`, wait a moment, then ask the user.",
 };
 

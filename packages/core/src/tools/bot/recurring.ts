@@ -101,7 +101,7 @@ const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the cu
 // amend-smart-buy returns no config: read it back from the list endpoint (data[].bot.recurring.smartBuy).
 const CHECK_SMART_BUY =
   "run `okx bot recurring orders --algoId <id> --json` (add --history if the strategy is stopped) and compare its smartBuy with the intended config: " +
-  "equal means the list returned the intended config (null = normal mode); the list can lag and this does not prove that this request ran; a missing record, an unreadable value or a difference leaves the outcome unconfirmed. " +
+  "equal means the list returned the intended config (null = Standard mode); the list can lag and this does not prove that this request ran; a missing record, an unreadable value or a difference leaves the outcome unconfirmed. " +
   "Resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the current and the intended config and let them decide; " +
   "55184 only means the config was identical when the server handled that request";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
@@ -237,7 +237,7 @@ const amendTimeHandler: Handler = async (rawArgs, context) => {
 const amendSmartBuyHandler: Handler = async (rawArgs, context) => {
   const args = asRecord(rawArgs);
   const algoId = requireString(args, "algoId");
-  // Whole-config replace. Omitted / null switches to normal mode, so the key is always sent (never compacted away).
+  // Whole-config replace. Omitted / null switches to Standard mode, so the key is always sent (never compacted away).
   const smartBuy = parseSmartBuy(readString(args, "smartBuy"));
   const response = await context.client.privatePost(
     `${BASE}/amend-smart-buy`,
@@ -328,7 +328,7 @@ export function registerRecurringTools(): ToolSpec[] {
           recurringTimeType: { type: "string", enum: ["1", "2"], description: "1=custom time (default), 2=immediate trigger" },
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Optional. Omit for normal mode (plain fixed-amount recurring buy); pass a config to create in Smart recurring buy mode. ${SMART_BUY_PROP.description}`,
+            description: `Optional. Omit for Standard mode (plain fixed-amount recurring buy); pass a config to create in a Smart recurring buy mode. ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["stgyName", "recurringList", "period", "recurringTime", "timeZone", "amt", "investmentCcy", "tdMode"],
@@ -449,8 +449,8 @@ export function registerRecurringTools(): ToolSpec[] {
       title: "Amend Smart Recurring Buy",
       module: "bot.recurring",
       description:
-        "Switch a Recurring Buy strategy between normal mode and Smart recurring buy mode, or change its Smart recurring buy config. Pass the complete config to use Smart recurring buy mode; it replaces the WHOLE config (nothing is merged). " +
-        "[CAUTION] Omitting smartBuy (or passing null) switches the strategy back to normal mode (Smart recurring buy off); do it only when the user asked for normal mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
+        "Switch a Recurring Buy strategy between Standard mode and a Smart recurring buy mode (Cost basis, MA or AHR999), or change its Smart recurring buy config. Pass the complete config to use Smart recurring buy mode; it replaces the WHOLE config (nothing is merged). " +
+        "[CAUTION] Omitting smartBuy (or passing null) switches the strategy back to Standard mode; do it only when the user asked for Standard mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
       isWrite: true,
       destructiveHint: false,
       idempotentHint: true,
@@ -460,7 +460,7 @@ export function registerRecurringTools(): ToolSpec[] {
           algoId: ALGO_ID_PROP,
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Complete new config for Smart recurring buy mode. Omit (or "null") to switch to normal mode. ${SMART_BUY_PROP.description}`,
+            description: `Complete new config for the chosen Smart recurring buy mode. Omit (or "null") to switch to Standard mode. ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["algoId"],
@@ -494,7 +494,7 @@ export function registerRecurringTools(): ToolSpec[] {
       name: "recurring_get_orders",
       title: "Recurring Buy List",
       module: "bot.recurring",
-      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart recurring buy config object, or null in normal mode. Filter by algoId to read one strategy's current mode.",
+      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart recurring buy config object, or null in Standard mode. Filter by algoId to read one strategy's current mode.",
       isWrite: false,
       inputSchema: {
         type: "object",

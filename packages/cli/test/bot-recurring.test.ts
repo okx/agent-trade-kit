@@ -132,7 +132,7 @@ describe("handleBotRecurringCommand routing (named flags only)", () => {
     assert.match(output(), /Smart recurring buy amended: 9 \(OK\)/);
   });
 
-  it("amend-smart-buy without --smartBuy sends only algoId (the tool turns that into normal mode)", async () => {
+  it("amend-smart-buy without --smartBuy sends only algoId (the tool turns that into Standard mode)", async () => {
     const { run, captured } = spyRunner([]);
     await handleBotRecurringCommand(run, "amend-smart-buy", vals({ algoId: "9" }), false);
     assert.deepEqual(captured.args, { algoId: "9" });
@@ -223,7 +223,7 @@ describe("recurring command output", () => {
     await assert.rejects(() => cmdRecurringStop(run, { algoId: "1", json: false }), /51000/);
   });
 
-  it("orders shows the current mode: normal when no smartBuy, the basis (and MA period) from bot.recurring.smartBuy", async () => {
+  it("orders shows the current mode: standard when smartBuy is null, the basis (and MA period) from bot.recurring.smartBuy", async () => {
     const base = { stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT", cycles: "2", totalPnl: "1", pnlRatio: "0.1", cTime: "1699932133373" };
     const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
     const rows = [
@@ -231,26 +231,26 @@ describe("recurring command output", () => {
       { ...base, algoId: "101", bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } },
       { ...base, algoId: "102", bot: { recurring: { smartBuy: { basis: "MOVING_AVERAGE", params: { period: "30", ...rules } } } } },
       { ...base, algoId: "103", bot: { recurring: { smartBuy: { basis: "AHR999_INDEX", params: rules } } } },
-      { ...base, algoId: "104" }, // field missing: never shown as normal
+      { ...base, algoId: "104" }, // field missing: never shown as standard
       { ...base, algoId: "105", smartBuy: { basis: "COST_BASIS", params: rules } }, // top-level copy is not read
     ];
     await cmdRecurringOrders(spyRunner(rows).run, { json: false });
     const lines = output().split("\n");
     const modeOf = (id: string) => lines.find((l) => l.includes(id))!;
-    assert.match(modeOf("100"), /\bnormal\b/);
+    assert.match(modeOf("100"), /\bstandard\b/);
     assert.match(modeOf("101"), /COST_BASIS/);
     assert.match(modeOf("102"), /MOVING_AVERAGE\/30/);
     assert.match(modeOf("103"), /AHR999_INDEX/);
     assert.match(modeOf("104"), /\bunknown\b/);
     assert.match(modeOf("105"), /\bunknown\b/);
-    assert.doesNotMatch(modeOf("104"), /\bnormal\b/);
+    assert.doesNotMatch(modeOf("104"), /\bstandard\b/);
     out = [];
     await cmdRecurringOrders(spyRunner(rows).run, { json: true });
     const json = JSON.parse(output()) as Array<Record<string, unknown>>;
     assert.deepEqual((json[1]!["bot"] as { recurring: { smartBuy: unknown } }).recurring.smartBuy, { basis: "COST_BASIS", params: rules });
   });
 
-  it("never shows a Smart recurring buy value it cannot read as normal mode", () => {
+  it("never shows a Smart recurring buy value it cannot read as Standard mode", () => {
     const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
     const unreadable: Array<[string, Record<string, unknown>]> = [
       ["string-encoded config", { bot: { recurring: { smartBuy: '{"basis":"COST_BASIS"}' } } }],
@@ -266,12 +266,12 @@ describe("recurring command output", () => {
       assert.equal(smartBuyMode(item), "unknown", name);
       assert.equal(readSmartBuyState(item).kind, "unknown", name);
     }
-    // a missing field is unknown (the contract returns an explicit null for normal mode), never normal
+    // a missing field is unknown (the contract returns an explicit null for Standard mode), never standard
     for (const missing of [{}, { bot: {} }, { bot: null }, { bot: { recurring: {} } }, { bot: { recurring: null } }, { smartBuy: null }, { smartBuy: { basis: "COST_BASIS", params: rules } }]) {
       assert.equal(smartBuyMode(missing), "unknown", JSON.stringify(missing));
       assert.equal(readSmartBuyState(missing).kind, "missing", JSON.stringify(missing));
     }
-    assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: null } } }), "normal");
+    assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: null } } }), "standard");
     assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: { basis: " ", params: rules } } } }), "unknown");
     assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: { basis: "MOVING_AVERAGE", params: { period: "30", ...rules } } } } }), "MOVING_AVERAGE/30");
   });
@@ -284,10 +284,10 @@ describe("recurring command output", () => {
     assert.equal(smartBuyRows(item)["above"], "trigger 1.1 -> x0.5; trigger 1.5 -> x0.3");
   });
 
-  it("details: an explicit null shows normal, a missing field adds nothing, an unreadable value says unknown", async () => {
+  it("details: an explicit null shows standard, a missing field adds nothing, an unreadable value says unknown", async () => {
     const detail = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT" };
     await cmdRecurringDetails(spyRunner([{ ...detail, bot: { recurring: { smartBuy: null } } }]).run, { algoId: "1", json: false });
-    assert.match(output(), /smartBuy\s+normal/);
+    assert.match(output(), /smartBuy\s+standard/);
     out = [];
     await cmdRecurringDetails(spyRunner([{ ...detail, bot: { recurring: { smartBuy: "garbage" } } }]).run, { algoId: "1", json: false });
     assert.match(output(), /smartBuy\s+unknown/);
@@ -522,9 +522,9 @@ describe("createCliToolRunner with recurring tools", () => {
     assert.deepEqual(full.calls[0]!.body, { algoId: "77", smartBuy: JSON.parse(SMART_BUY) });
     assert.match(output(), /Smart recurring buy amended: 77 \(OK\)/);
 
-    const normal = recorder([]);
-    await handleBotRecurringCommand(normal.run, "amend-smart-buy", vals({ algoId: "77" }), false);
-    assert.deepEqual(normal.calls[0]!.body, { algoId: "77", smartBuy: null });
+    const standard = recorder([]);
+    await handleBotRecurringCommand(standard.run, "amend-smart-buy", vals({ algoId: "77" }), false);
+    assert.deepEqual(standard.calls[0]!.body, { algoId: "77", smartBuy: null });
   });
 
   it("stop sends the array body and an empty-data amend prints OK end to end", async () => {

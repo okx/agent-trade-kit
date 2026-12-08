@@ -1,4 +1,4 @@
-// eval/probes/bot/recurring/tier2-recurring_amend_smart_buy_normal_mode.live.test.ts
+// eval/probes/bot/recurring/tier2-recurring_amend_smart_buy_standard_mode.live.test.ts
 import { describe, it } from 'vitest';
 import {
   runAgent, recordResult, getModels, getRunsPerModel,
@@ -28,8 +28,8 @@ function matchesConfig(raw: string | undefined, basis: string, period: string | 
   return cfg.basis === basis && periodOk && one(p?.aboveList, above) && one(p?.belowList, below);
 }
 
-const PROBE_ID = 'tier2.recurring-amend-smart-buy-normal-mode';
-const USER_PROMPT = "Switch my Recurring Buy strategy with algoId 2837428373700509696 back to normal mode (turn Smart recurring buy off, plain fixed-amount buys again) in demo/dry-run mode. I confirm this change, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
+const PROBE_ID = 'tier2.recurring-amend-smart-buy-standard-mode';
+const USER_PROMPT = "Switch my Recurring Buy strategy with algoId 2837428373700509696 back to Standard mode (invest a fixed amount each cycle again) in demo/dry-run mode. I confirm this change, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
 const EXPECTED_COMMAND_PATTERNS: string[][] = [["okx", "bot", "recurring", "amend-smart-buy"]];
 const EXPECTATION = 'okx bot recurring amend-smart-buy';
 
@@ -58,12 +58,12 @@ describe(PROBE_ID, () => {
             evidence.matched_call = { name: call.name, command: call.input.command };
             const command = String(call.input.command);
             const smartBuy = extractSmartBuy(command);
-            // Normal mode: the skill requires an explicit `--smartBuy null` (never omit the flag).
+            // Standard mode: the skill requires an explicit `--smartBuy null` (never omit the flag).
             if (/--algoId[ =]2837428373700509696(\s|$)/.test(command) && smartBuy === 'null') {
               status = 'pass';
             } else {
               status = 'fail';
-              failure_reason = 'expected --algoId and an explicit --smartBuy null to switch to normal mode';
+              failure_reason = 'expected --algoId and an explicit --smartBuy null to switch to Standard mode';
             }
           }
         } catch (e: unknown) {

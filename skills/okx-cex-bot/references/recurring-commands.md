@@ -38,7 +38,7 @@ okx bot recurring create \
   - `monthly` requires `--recurringDay` 1–28; `weekly` requires `--recurringDay` 1–7 (1 = Monday … 7 = Sunday); `daily` / `hourly` do not need it.
   - `hourly` requires `--recurringHour` (`1`, `4`, `8` or `12` = buy every N hours); `--recurringTime` is then the hour of the first buy.
 - `recurringTime`: hour of day, integer 0–23.
-- `--smartBuy '<json>'` (optional): create in Smart recurring buy mode; omit it (or pass `null`) for normal mode (plain fixed-amount recurring buy). See [Smart recurring buy](#smart-recurring-buy).
+- `--smartBuy '<json>'` (optional): create in a Smart recurring buy mode; omit it (or pass `null`) for Standard mode (plain fixed-amount recurring buy). See [Smart recurring buy](#smart-recurring-buy).
 - `timeZone`: UTC offset in [-12, 14], e.g. `8` for UTC+8. **For a negative offset write `--timeZone=-5`** (the `=` form is the documented one).
 - `investmentCcy`: `USDT` or `USDC`. `amt` is the amount invested per cycle.
 - Optional: `--source <1,2,3>` funding sources (1 = trading account (default), 2 = funding account, 3 = simple earn), `--recurringTimeType <1|2>` (1 = custom time (default), 2 = trigger immediately — the create itself buys right away and is not idempotent: confirm first, then check `sub-orders`), `--tradeQuoteCcy <ccy>`, `--algoClOrdId <id>`.
@@ -110,7 +110,9 @@ okx bot recurring amend-time --algoId <id> --recurringTimeType 1 --period monthl
 
 ## Smart recurring buy
 
-A Recurring Buy strategy is in one of two modes: **normal mode** (the fixed amount is bought every cycle) or **Smart recurring buy mode** (the amount of each buy is adjusted against a reference price — cost line or moving average — or the AHR999 index: buy less when the market is above a threshold, more when it is below). Pick the mode at `create` (omit `--smartBuy` = normal mode; pass `--smartBuy` = Smart recurring buy mode) and switch later with `amend-smart-buy`, which also changes the Smart recurring buy config.
+Naming: the feature is called "Smart recurring buy" (智能定投); the API and CLI identifiers keep the short form: field / flag `smartBuy`, command `amend-smart-buy`, tool `recurring_amend_smart_buy`.
+
+A Recurring Buy strategy is in one of four modes, as in the app's "Smart recurring buy settings": **Standard mode** (invest a fixed amount each cycle) or one of the three Smart recurring buy modes, which adjust the amount of each buy — **Cost basis mode** (`COST_BASIS`: invest less when the price is above your cost basis, more when it is below), **MA mode** (`MOVING_AVERAGE`: the same against the moving average) and **AHR999 mode** (`AHR999_INDEX`, BTC only: invest more when the index is low, less when it is high). Pick the mode at `create` (omit `--smartBuy` = Standard mode; pass `--smartBuy` = a Smart recurring buy mode) and switch later with `amend-smart-buy`, which also changes the config.
 
 ```bash
 # Create with Smart recurring buy (cost line): above 1.1x the reference buy 50% of the base amount, below 0.9x buy 150%
@@ -120,7 +122,7 @@ okx bot recurring create --stgyName "BTC ETH smart" \
   --period daily --recurringTime 12 --timeZone 8 --amt 100 --investmentCcy USDT --tdMode <tdMode> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 
-# Switch to Smart recurring buy mode / change / switch the basis (moving average, 30 days) - replaces the WHOLE config
+# Switch to a Smart recurring buy mode / change / switch the basis (moving average, 30 days) - replaces the WHOLE config
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"MOVING_AVERAGE","params":{"period":"30","aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 
@@ -128,7 +130,7 @@ okx bot recurring amend-smart-buy --algoId <id> \
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"AHR999_INDEX","params":{"aboveList":[{"trigger":"1.2","multiplier":"0.5"}],"belowList":[{"trigger":"0.45","multiplier":"2"}]}}'
 
-# Switch back to normal mode: always write --smartBuy null explicitly (never just leave the flag out)
+# Switch back to Standard mode: always write --smartBuy null explicitly (never just leave the flag out)
 okx bot recurring amend-smart-buy --algoId <id> --smartBuy null
 ```
 
@@ -137,15 +139,15 @@ okx bot recurring amend-smart-buy --algoId <id> --smartBuy null
 - `trigger` is a threshold: for `COST_BASIS` / `MOVING_AVERAGE` a multiple of the reference price (`1.1` = 10% above, `0.9` = 10% below, not "110%"); for `AHR999_INDEX` the index value itself. `multiplier` multiplies the coin's base amount (`1.5` = 150%). Matching is strict (`>` / `<`); with no match the base amount is used. `belowList` trigger must not be greater than `aboveList` trigger.
 - Pass decimal strings; JSON numbers are accepted and converted. Value ranges (trigger, multiplier, MA period) are checked by the server, not locally.
 - `amend-smart-buy` **replaces the whole config** (nothing is merged, so always send every field) and changes nothing else (amount, ratios, schedule, price range); it does not buy. The strategy must be running or paused and not in the middle of an investment. The same config again is rejected as unchanged.
-- An explicit empty `--smartBuy ""` (e.g. an unset variable) is rejected locally, on both `create` and `amend-smart-buy`; it never means normal mode.
-- **`--smartBuy null` switches the strategy to normal mode (Smart recurring buy off); omitting `--smartBuy` does the same, so always write `--smartBuy null` explicitly and never leave the flag out by accident.** Only do that when the user asked for normal mode, and say "current mode → normal mode" in the confirmation summary. If the current mode is unknown, say so and still wait for an explicit yes.
+- An explicit empty `--smartBuy ""` (e.g. an unset variable) is rejected locally, on both `create` and `amend-smart-buy`; it never means Standard mode.
+- **`--smartBuy null` switches the strategy to Standard mode; omitting `--smartBuy` does the same, so always write `--smartBuy null` explicitly and never leave the flag out by accident.** Only do that when the user asked for Standard mode, and say "current mode → Standard mode" in the confirmation summary. If the current mode is unknown, say so and still wait for an explicit yes.
 - `--aiBuilderCode` is accepted on `create` (also with `--smartBuy`) and not on `amend-smart-buy` (that endpoint has no tag).
-- Output is `Smart recurring buy amended: <algoId> (OK)`; the response carries no config. Afterwards read it back with `okx bot recurring orders --algoId <id> --json` (add `--history` for a stopped strategy): find the record of that `algoId`; its `bot.recurring.smartBuy` is the config or `null` (normal mode). Compare it with what you sent and tell the user what the list returned; the list can lag, so a match does not show what the strategy has right now and does not show that this request ran. If the record is missing or the value cannot be read, say that the request was accepted but the outcome is not confirmed.
-- Business errors on `amend-smart-buy` keep their code and get a hint: `50014` missing parameter, `51000` invalid value (basis, MA period, trigger/multiplier range), `51291` strategy not found / not accessible, `55184` config unchanged (target normal mode: already in normal mode; target config: already has exactly this config; tell the user, do not retry), `51059` state does not allow editing (must be running or paused, no investment in progress).
+- Output is `Smart recurring buy amended: <algoId> (OK)`; the response carries no config. Afterwards read it back with `okx bot recurring orders --algoId <id> --json` (add `--history` for a stopped strategy): find the record of that `algoId`; its `bot.recurring.smartBuy` is the config or `null` (Standard mode). Compare it with what you sent and tell the user what the list returned; the list can lag, so a match does not show what the strategy has right now and does not show that this request ran. If the record is missing or the value cannot be read, say that the request was accepted but the outcome is not confirmed.
+- Business errors on `amend-smart-buy` keep their code and get a hint: `50014` missing parameter, `51000` invalid value (basis, MA period, trigger/multiplier range), `51291` strategy not found / not accessible, `55184` config unchanged (target Standard mode: already in Standard mode; target config: already has exactly this config; tell the user, do not retry), `51059` state does not allow editing (must be running or paused, no investment in progress).
 
 ### Reading the current mode
 
-`okx bot recurring orders [--history] [--algoId <id>]` prints a `mode` column: `normal` (`smartBuy` is `null`), `COST_BASIS`, `AHR999_INDEX`, `MOVING_AVERAGE/<days>` or `unknown` (the field is missing or its value cannot be read: never treat it as normal); `--json` prints the full item with `bot.recurring.smartBuy` (`{basis, params:{period?, aboveList, belowList}}`, same names as the request). `details` prints the config only when its endpoint returns it, so use `orders --algoId <id>` as the source of the current mode. The list endpoints always carry `bot.recurring.smartBuy` (read contract, confirmed against the backend code): a config object or an explicit `null` for normal mode; only that path is read. If the target `algoId` is not in the output, the mode is not known. A config with several rules per side can exist (created elsewhere); this CLI writes one rule per side, so an amend would drop the other tiers: tell the user first.
+`okx bot recurring orders [--history] [--algoId <id>]` prints a `mode` column: `standard` (`smartBuy` is `null`), `COST_BASIS`, `AHR999_INDEX`, `MOVING_AVERAGE/<days>` or `unknown` (the field is missing or its value cannot be read: never treat it as Standard mode); `--json` prints the full item with `bot.recurring.smartBuy` (`{basis, params:{period?, aboveList, belowList}}`, same names as the request). `details` prints the config only when its endpoint returns it, so use `orders --algoId <id>` as the source of the current mode. The list endpoints always carry `bot.recurring.smartBuy` (read contract, confirmed against the backend code): a config object or an explicit `null` for Standard mode; only that path is read. If the target `algoId` is not in the output, the mode is not known. A config with several rules per side can exist (created elsewhere); this CLI writes one rule per side, so an amend would drop the other tiers: tell the user first.
 
 ## Add Investment
 
@@ -195,7 +197,7 @@ Invests an extra one-off amount now (real trade, not idempotent), in the strateg
 | `tradeQuoteCcy` | Trade quote currency | 交易计价币种 |
 | `algoClOrdId` | Client strategy ID | 客户端策略 ID |
 | `aiBuilderCode` | Builder attribution code (optional) | Builder 归因码（可选） |
-| `smartBuy` | Smart recurring buy config (Smart recurring buy mode; omit = normal mode, also on amend) | 智能定投配置（智能定投模式；省略 = 普通模式，编辑时同样） |
+| `smartBuy` | Smart recurring buy config (selects a Smart recurring buy mode; omit = Standard mode, also on amend) | 智能定投配置（智能定投模式；省略 = 普通模式，编辑时同样） |
 | `basis` | Smart recurring buy basis (cost line / moving average / AHR999 index) | 智能定投基准（成本线 / 均线 / AHR999 指数） |
 | `params` | Smart recurring buy parameters | 智能定投参数 |
 | `params.period` | Moving-average period (days, MA only) | 均线周期（天，仅均线模式） |

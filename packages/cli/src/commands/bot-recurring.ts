@@ -262,7 +262,7 @@ export function cmdRecurringAmendTime(
 
 /**
  * Replace the whole Smart recurring buy config. An omitted --smartBuy is NOT "keep current": the tool sends
- * `smartBuy: null`, which switches the strategy to normal mode (contract §4.3).
+ * `smartBuy: null`, which switches the strategy to Standard mode (contract §4.3).
  */
 export function cmdRecurringAmendSmartBuy(
   run: ToolRunner,

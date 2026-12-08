@@ -208,8 +208,8 @@ describe("recurring_amend_smart_buy", () => {
     assert.deepEqual(schema.required, ["algoId"]);
     assert.equal(schema.properties["smartBuy"].type, "string");
     assert.match(schema.properties["smartBuy"].description ?? "", /exactly one rule/i);
-    assert.match(spec().description, /omit.*normal mode/i);
-    assert.match(schema.properties["smartBuy"].description ?? "", /omit.*normal mode/i);
+    assert.match(spec().description, /omit.*Standard mode/i);
+    assert.match(schema.properties["smartBuy"].description ?? "", /omit.*Standard mode/i);
     assert.doesNotMatch(`${spec().description} ${schema.properties["smartBuy"].description}`, /multi-?tier|multiple (tiers|rules)/i);
   });
 
@@ -226,7 +226,7 @@ describe("recurring_amend_smart_buy", () => {
     ["omitted", { algoId: "1234567890123456789" }],
     ["'null'", { algoId: "1234567890123456789", smartBuy: "null" }],
   ] as const) {
-    it(`switches to normal mode explicitly (smartBuy: null) when smartBuy is ${label}`, async () => {
+    it(`switches to Standard mode explicitly (smartBuy: null) when smartBuy is ${label}`, async () => {
       const { client, calls } = makeClient([], ok);
       await spec().handler(args, ctx(client));
       const body = calls[0].payload as Record<string, unknown>;
