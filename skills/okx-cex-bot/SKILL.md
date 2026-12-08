@@ -169,7 +169,9 @@ Parse user request → determine module (Grid / DCA / Smart Portfolio / Recurrin
 **DCA and Recurring Buy are different products — route by the user's wording:**
 - "DCA" / 马丁 / Martingale, or safety-order / buy-the-dip wording → `okx bot dca` (the Martingale bot with safety orders).
 - "recurring" / "Recurring Buy" / 定投, or a clear periodic fixed-amount request with no safety-order wording (e.g. "每周买 100 USDT 的 BTC") → `okx bot recurring`; name "Recurring Buy / 定投" in the confirmation summary.
-- "Smart Buy" / 智能定投 / 普通模式 vs 智能定投模式 (adjusting the buy amount by cost line, moving average or AHR999) → `okx bot recurring` (create `--smartBuy` / `amend-smart-buy`). It is NOT 智能组合 (Smart Portfolio) and not DCA/马丁.
+- **Smart Buy is not a product of its own: it is a mode of a Recurring Buy strategy** (the buy amount is adjusted by cost line, moving average or AHR999; the other mode is normal mode). It is NOT 智能组合 (Smart Portfolio) and not DCA/马丁.
+  - Clear Recurring Buy context → `okx bot recurring` (create `--smartBuy` / `amend-smart-buy`): the user also says "recurring" / "Recurring Buy" / 定投 as a strategy, or refers to an existing Recurring Buy strategy (an `algoId` from `recurring orders`, or the conversation is already about one).
+  - "Smart Buy" / 智能定投 on its own (no Recurring Buy context; the 定投 inside "智能定投" does not count as one): **do not assume Recurring Buy**. Ask once whether they mean the Smart Buy mode of a Recurring Buy strategy, and whether it is for a new strategy or an existing one (then get its `algoId`). Run nothing until they answer.
 - Ambiguous — "DCA" used for periodic fixed-amount buying, both words together, mixed wording, or no clear match → ask which product they mean, once. Never treat one as the other.
 
 ### Step 2 — Execute
