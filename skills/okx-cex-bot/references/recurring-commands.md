@@ -143,7 +143,7 @@ okx bot recurring amend-smart-buy --algoId <id> --smartBuy null
 - **`--smartBuy null` switches the strategy to Standard mode; omitting `--smartBuy` does the same, so always write `--smartBuy null` explicitly and never leave the flag out by accident.** Only do that when the user asked for Standard mode, and say "current mode → Standard mode" in the confirmation summary. If the current mode is unknown, say so and still wait for an explicit yes.
 - `--aiBuilderCode` is accepted on `create` (also with `--smartBuy`) and not on `amend-smart-buy` (that endpoint has no tag).
 - Output is `Smart recurring buy amended: <algoId> (OK)`; the response carries no config. Afterwards read it back with `okx bot recurring orders --algoId <id> --json` (add `--history` for a stopped strategy): find the record of that `algoId`; its `bot.recurring.smartBuy` is the config or `null` (Standard mode). Compare it with what you sent and tell the user what the list returned; the list can lag, so a match does not show what the strategy has right now and does not show that this request ran. If the record is missing or the value cannot be read, say that the request was accepted but the outcome is not confirmed.
-- Business errors on `amend-smart-buy` keep their code and get a hint: `50014` missing parameter, `51000` invalid value (basis, MA period, trigger/multiplier range), `51291` strategy not found / not accessible, `55184` config unchanged (target Standard mode: already in Standard mode; target config: already has exactly this config; tell the user, do not retry), `51059` state does not allow editing (must be running or paused, no investment in progress).
+- Business errors on `amend-smart-buy` keep their code and get a hint: `50014` missing parameter, `51000` invalid value (basis, MA period, trigger/multiplier range), `51291` strategy not found / not accessible, `55184` config unchanged (the server reports it was already in Standard mode / already had exactly this config when it handled this request; tell the user, do not retry), `51059` state does not allow editing (must be running or paused, no investment in progress).
 
 ### Reading the current mode
 
@@ -197,7 +197,7 @@ Invests an extra one-off amount now (real trade, not idempotent), in the strateg
 | `tradeQuoteCcy` | Trade quote currency | 交易计价币种 |
 | `algoClOrdId` | Client strategy ID | 客户端策略 ID |
 | `aiBuilderCode` | Builder attribution code (optional) | Builder 归因码（可选） |
-| `smartBuy` | Smart recurring buy config (selects a Smart recurring buy mode; omit = Standard mode, also on amend) | 智能定投配置（智能定投模式；省略 = 普通模式，编辑时同样） |
+| `smartBuy` | Smart recurring buy config (selects a Smart recurring buy mode; create: omit = Standard mode; amend: pass `null` explicitly for Standard mode) | 智能定投配置（智能定投模式；创建时省略 = 普通模式；编辑时用 `null` 明确切回普通模式） |
 | `basis` | Smart recurring buy basis (cost line / moving average / AHR999 index) | 智能定投基准（成本线 / 均线 / AHR999 指数） |
 | `params` | Smart recurring buy parameters | 智能定投参数 |
 | `params.period` | Moving-average period (days, MA only) | 均线周期（天，仅均线模式） |

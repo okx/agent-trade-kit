@@ -449,8 +449,8 @@ export function registerRecurringTools(): ToolSpec[] {
       title: "Amend Smart Recurring Buy",
       module: "bot.recurring",
       description:
-        "Switch a Recurring Buy strategy between Standard mode and a Smart recurring buy mode (Cost basis, MA or AHR999), or change its Smart recurring buy config. Pass the complete config to use Smart recurring buy mode; it replaces the WHOLE config (nothing is merged). " +
-        "[CAUTION] Omitting smartBuy (or passing null) switches the strategy back to Standard mode; do it only when the user asked for Standard mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
+        "Switch a Recurring Buy strategy between Standard mode and a Smart recurring buy mode (Cost basis, MA, or AHR999 which is BTC only), or change its Smart recurring buy config. Pass the complete config to use Smart recurring buy mode; it replaces the WHOLE config (nothing is merged). " +
+        "[CAUTION] smartBuy null switches the strategy back to Standard mode (omitting smartBuy does the same, so always pass null explicitly); do it only when the user asked for Standard mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
       isWrite: true,
       destructiveHint: false,
       idempotentHint: true,
@@ -460,7 +460,7 @@ export function registerRecurringTools(): ToolSpec[] {
           algoId: ALGO_ID_PROP,
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Complete new config for the chosen Smart recurring buy mode. Omit (or "null") to switch to Standard mode. ${SMART_BUY_PROP.description}`,
+            description: `Complete new config for the chosen Smart recurring buy mode. Pass "null" to switch to Standard mode (omitting it does the same on the wire; always pass null explicitly). ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["algoId"],
@@ -494,7 +494,7 @@ export function registerRecurringTools(): ToolSpec[] {
       name: "recurring_get_orders",
       title: "Recurring Buy List",
       module: "bot.recurring",
-      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart recurring buy config object, or null in Standard mode. Filter by algoId to read one strategy's current mode.",
+      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart recurring buy config object, or null in Standard mode. A missing or unreadable field means the mode is unknown, not Standard mode. Filter by algoId to read one strategy's current mode.",
       isWrite: false,
       inputSchema: {
         type: "object",

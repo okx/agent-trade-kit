@@ -146,14 +146,13 @@ export function parseSmartBuy(raw: string | undefined): SmartBuyConfig | null {
 }
 
 /** A complete, parseable example that passes the local validation. */
-const EX_JSON = '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}';
 
 /** Shared `smartBuy` input-schema fragment (flat string; the nested object is assembled in the handler). */
 export const SMART_BUY_PROP = {
   type: "string",
   description:
-    `Smart recurring buy config as a JSON object, e.g. ${EX_JSON}. ` +
-    "basis is COST_BASIS (cost line), MOVING_AVERAGE (also needs params.period in days, e.g. \"30\") or AHR999_INDEX; period is not allowed for the other two. " +
+    `Smart recurring buy config as a JSON object, e.g. ${EXAMPLE}. ` +
+    "basis is COST_BASIS (cost line), MOVING_AVERAGE (also needs params.period in days, e.g. \"30\") or AHR999_INDEX (BTC only: other coins keep the base amount); period is not allowed for the other two. " +
     "Exactly one rule per side (aboveList and belowList) for every basis. " +
     "Values are decimal strings; trigger/multiplier/period ranges are enforced by the server.",
 } as const;
@@ -163,7 +162,7 @@ const SMART_BUY_ERROR_HINTS: Readonly<Record<string, string>> = {
   "50014": "A required parameter is missing: pass --algoId and, to use a Smart recurring buy mode, a complete --smartBuy object with basis and params.",
   "51000": "A Smart recurring buy value was rejected: check basis, the MA period, the trigger/multiplier ranges and that the belowList trigger is not greater than the aboveList trigger. Allowed ranges are set by the server.",
   "51291": "The strategy does not exist or is not accessible: check the algoId with `okx bot recurring orders` (it must be a Recurring Buy strategy of this account).",
-  "55184": "Nothing changed: the strategy already has this exact Smart recurring buy config (or the strategy is already in Standard mode). No action is needed unless the user wants a different config.",
+  "55184": "Nothing changed: the server reports the strategy already had this exact Smart recurring buy config (or was already in Standard mode) when it handled this request. No action is needed unless the user wants a different config.",
   "51059": "The strategy cannot be edited in its current state: it must be running or paused and not in the middle of an investment. Check `okx bot recurring details --algoId <id>`, wait a moment, then ask the user.",
 };
 

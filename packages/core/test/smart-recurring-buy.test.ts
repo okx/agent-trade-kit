@@ -208,8 +208,14 @@ describe("recurring_amend_smart_buy", () => {
     assert.deepEqual(schema.required, ["algoId"]);
     assert.equal(schema.properties["smartBuy"].type, "string");
     assert.match(schema.properties["smartBuy"].description ?? "", /exactly one rule/i);
-    assert.match(spec().description, /omit.*Standard mode/i);
-    assert.match(schema.properties["smartBuy"].description ?? "", /omit.*Standard mode/i);
+    // Standard mode is reached with an explicit null, and the texts say to always pass it explicitly
+    assert.match(spec().description, /smartBuy null switches .*Standard mode/i);
+    assert.match(spec().description, /always pass null explicitly/i);
+    assert.match(schema.properties["smartBuy"].description ?? "", /Pass "null" to switch to Standard mode/i);
+    assert.match(schema.properties["smartBuy"].description ?? "", /always pass null explicitly/i);
+    // the AHR999 restriction is part of the description the agent sees
+    assert.match(spec().description, /AHR999 which is BTC only/);
+    assert.match(schema.properties["smartBuy"].description ?? "", /AHR999_INDEX \(BTC only/);
     assert.doesNotMatch(`${spec().description} ${schema.properties["smartBuy"].description}`, /multi-?tier|multiple (tiers|rules)/i);
   });
 
@@ -353,7 +359,7 @@ describe("recurring_amend_smart_buy", () => {
     );
   });
 
-  it("rejects an explicit empty / whitespace smartBuy (an unset variable must not close Smart recurring buy) and a non-string smartBuy", async () => {
+  it("rejects an explicit empty / whitespace smartBuy (an unset variable must not silently switch the strategy to Standard mode) and a non-string smartBuy", async () => {
     for (const smartBuy of ["", "   "]) {
       const { client, calls } = makeClient([], ok);
       await assert.rejects(() => spec().handler({ algoId: "1", smartBuy }, ctx(client)), ValidationError);
