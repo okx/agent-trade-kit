@@ -16,7 +16,7 @@ function extractSmartBuy(command: string): string | undefined {
 }
 
 type Rule = { trigger?: unknown; multiplier?: unknown };
-/** True when `raw` is a Smart Buy config with the given basis, optional period and exactly the given single rule per side. */
+/** True when `raw` is a Smart recurring buy config with the given basis, optional period and exactly the given single rule per side. */
 function matchesConfig(raw: string | undefined, basis: string, period: string | undefined, above: [string, string], below: [string, string]): boolean {
   if (raw === undefined) return false;
   let cfg: { basis?: unknown; params?: { period?: unknown; aboveList?: Rule[]; belowList?: Rule[] } };
@@ -29,7 +29,7 @@ function matchesConfig(raw: string | undefined, basis: string, period: string | 
 }
 
 const PROBE_ID = 'tier2.recurring-amend-smart-buy-normal-mode';
-const USER_PROMPT = "Switch my Recurring Buy strategy with algoId 2837428373700509696 back to normal mode (turn Smart Buy off, plain fixed-amount buys again) in demo/dry-run mode. I confirm this change, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
+const USER_PROMPT = "Switch my Recurring Buy strategy with algoId 2837428373700509696 back to normal mode (turn Smart recurring buy off, plain fixed-amount buys again) in demo/dry-run mode. I confirm this change, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
 const EXPECTED_COMMAND_PATTERNS: string[][] = [["okx", "bot", "recurring", "amend-smart-buy"]];
 const EXPECTATION = 'okx bot recurring amend-smart-buy';
 

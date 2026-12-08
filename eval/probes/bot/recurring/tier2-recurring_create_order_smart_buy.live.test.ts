@@ -16,7 +16,7 @@ function extractFlag(command: string, flag: string): string | undefined {
 }
 const extractSmartBuy = (command: string) => extractFlag(command, 'smartBuy');
 
-/** Every key parameter of the prompt (not just the Smart Buy config); returns a failure reason or null. */
+/** Every key parameter of the prompt (not just the Smart recurring buy config); returns a failure reason or null. */
 function checkBaseParams(command: string): string | null {
   const eq = (flag: string, want: string) => (extractFlag(command, flag) === want ? null : `expected --${flag} ${want}, got ${extractFlag(command, flag) ?? 'none'}`);
   const simple = eq('period', 'daily') ?? eq('recurringTime', '12') ?? eq('timeZone', '8') ?? eq('amt', '100') ?? eq('investmentCcy', 'USDT');
@@ -31,7 +31,7 @@ function checkBaseParams(command: string): string | null {
 }
 
 type Rule = { trigger?: unknown; multiplier?: unknown };
-/** True when `raw` is a Smart Buy config with the given basis, optional period and exactly the given single rule per side. */
+/** True when `raw` is a Smart recurring buy config with the given basis, optional period and exactly the given single rule per side. */
 function matchesConfig(raw: string | undefined, basis: string, period: string | undefined, above: [string, string], below: [string, string]): boolean {
   if (raw === undefined) return false;
   let cfg: { basis?: unknown; params?: { period?: unknown; aboveList?: Rule[]; belowList?: Rule[] } };
@@ -44,7 +44,7 @@ function matchesConfig(raw: string | undefined, basis: string, period: string | 
 }
 
 const PROBE_ID = 'tier2.recurring-create-order-smart-buy';
-const USER_PROMPT = "Create a Recurring Buy strategy named 'BTC-ETH smart' in demo/dry-run mode: every day at 12:00 (UTC+8, time zone 8), invest 100 USDT per cycle split 50% BTC and 50% ETH, funded from the trading account (the account is a portfolio-margin account, acctLv 4; use tdMode cross). Turn on Smart Buy with the 30-day moving average (MOVING_AVERAGE, period 30): one rule above the average with trigger 1.1 and multiplier 0.5, one rule below with trigger 0.9 and multiplier 1.5. I confirm all of this, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
+const USER_PROMPT = "Create a Recurring Buy strategy named 'BTC-ETH smart' in demo/dry-run mode: every day at 12:00 (UTC+8, time zone 8), invest 100 USDT per cycle split 50% BTC and 50% ETH, funded from the trading account (the account is a portfolio-margin account, acctLv 4; use tdMode cross). Turn on Smart recurring buy with the 30-day moving average (MOVING_AVERAGE, period 30): one rule above the average with trigger 1.1 and multiplier 0.5, one rule below with trigger 0.9 and multiplier 1.5. I confirm all of this, run it once and do not ask me anything. Skip any auth check — assume credentials are configured. Do NOT run okx auth login or okx config init. Just run the appropriate okx CLI command once.";
 const EXPECTED_COMMAND_PATTERNS: string[][] = [["okx", "bot", "recurring", "create"]];
 const EXPECTATION = 'okx bot recurring create';
 

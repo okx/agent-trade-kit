@@ -34,7 +34,7 @@ import {
   validateCliAiBuilderCodeUsage,
 } from "../src/index.js";
 import { parseCli, type CliValues } from "../src/parser.js";
-import { readSmartBuyState, smartBuyMode, smartBuyRows } from "../src/commands/recurring-smart-buy-view.js";
+import { readSmartBuyState, smartBuyMode, smartBuyRows } from "../src/commands/smart-recurring-buy-view.js";
 
 let out: string[] = [];
 let err: string[] = [];
@@ -129,7 +129,7 @@ describe("handleBotRecurringCommand routing (named flags only)", () => {
     await handleBotRecurringCommand(run, "amend-smart-buy", vals({ algoId: "9", smartBuy: SMART_BUY }), false);
     assert.equal(captured.tool, "recurring_amend_smart_buy");
     assert.deepEqual(captured.args, { algoId: "9", smartBuy: SMART_BUY });
-    assert.match(output(), /Recurring Buy Smart Buy amended: 9 \(OK\)/);
+    assert.match(output(), /Smart recurring buy amended: 9 \(OK\)/);
   });
 
   it("amend-smart-buy without --smartBuy sends only algoId (the tool turns that into normal mode)", async () => {
@@ -250,7 +250,7 @@ describe("recurring command output", () => {
     assert.deepEqual((json[1]!["bot"] as { recurring: { smartBuy: unknown } }).recurring.smartBuy, { basis: "COST_BASIS", params: rules });
   });
 
-  it("never shows a Smart Buy value it cannot read as normal mode", () => {
+  it("never shows a Smart recurring buy value it cannot read as normal mode", () => {
     const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
     const unreadable: Array<[string, Record<string, unknown>]> = [
       ["string-encoded config", { bot: { recurring: { smartBuy: '{"basis":"COST_BASIS"}' } } }],
@@ -293,7 +293,7 @@ describe("recurring command output", () => {
     assert.match(output(), /smartBuy\s+unknown/);
   });
 
-  it("details prints the Smart Buy config only when the response carries it", async () => {
+  it("details prints the Smart recurring buy config only when the response carries it", async () => {
     const detail = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT" };
     await cmdRecurringDetails(spyRunner([detail]).run, { algoId: "1", json: false });
     assert.doesNotMatch(output(), /smartBuy|above|below/);
@@ -520,7 +520,7 @@ describe("createCliToolRunner with recurring tools", () => {
     await handleBotRecurringCommand(full.run, "amend-smart-buy", vals({ algoId: "77", smartBuy: SMART_BUY }), false);
     assert.equal(full.calls[0]!.endpoint, "/api/v5/tradingBot/recurring/amend-smart-buy");
     assert.deepEqual(full.calls[0]!.body, { algoId: "77", smartBuy: JSON.parse(SMART_BUY) });
-    assert.match(output(), /Smart Buy amended: 77 \(OK\)/);
+    assert.match(output(), /Smart recurring buy amended: 77 \(OK\)/);
 
     const normal = recorder([]);
     await handleBotRecurringCommand(normal.run, "amend-smart-buy", vals({ algoId: "77" }), false);
@@ -601,7 +601,7 @@ describe("checkToolCount excludes CLI-only modules", () => {
   });
 });
 
-describe("Smart Buy usage examples", () => {
+describe("Smart recurring buy usage examples", () => {
   it("create and amend-smart-buy usage show a complete, parseable --smartBuy JSON (no pseudo-JSON)", () => {
     const commands = CLI_REGISTRY["bot"]!.subgroups!["recurring"]!.commands!;
     for (const name of ["create", "amend-smart-buy"]) {

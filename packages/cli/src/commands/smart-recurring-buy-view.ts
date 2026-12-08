@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Read side of Smart Buy: how a list/detail item of a Recurring Buy strategy
+// Read side of Smart recurring buy: how a list/detail item of a Recurring Buy strategy
 // carries its current mode. The list endpoints (orders-algo-pending / -history)
 // return it at data[].bot.recurring.smartBuy (read contract, confirmed against the
 // backend code), with the same field names as the create/amend request
@@ -22,8 +22,8 @@ export type SmartBuyState =
   | { kind: "unknown" }; // present but unreadable (string, array, {}, no basis, odd containers)
 
 /**
- * Classify the Smart Buy value of an item. Only an explicit null is normal mode and only a config
- * object with a basis is Smart Buy mode. A missing field is `missing` and anything unreadable is
+ * Classify the Smart recurring buy value of an item. Only an explicit null is normal mode and only a config
+ * object with a basis is Smart recurring buy mode. A missing field is `missing` and anything unreadable is
  * `unknown`, so a misread is never shown as normal mode.
  */
 export function readSmartBuyState(item: Rec): SmartBuyState {
@@ -67,7 +67,7 @@ export function smartBuyRows(item: Rec): Rec {
   const state = readSmartBuyState(item);
   if (state.kind === "missing") return {};
   if (state.kind === "normal") return { smartBuy: "normal" };
-  if (state.kind === "unknown") return { smartBuy: "unknown (cannot read the Smart Buy config; check with --json)" };
+  if (state.kind === "unknown") return { smartBuy: "unknown (cannot read the Smart recurring buy config; check with --json)" };
   const params = asRec(state.config["params"]);
   return {
     smartBuy: smartBuyMode(item),

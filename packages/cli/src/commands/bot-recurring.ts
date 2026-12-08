@@ -1,6 +1,6 @@
 import type { ToolRunner } from "@agent-tradekit/core";
 import { outputLine, printJson, printKv, printTable } from "../formatter.js";
-import { smartBuyMode, smartBuyRows } from "./recurring-smart-buy-view.js";
+import { smartBuyMode, smartBuyRows } from "./smart-recurring-buy-view.js";
 
 // ---------------------------------------------------------------------------
 // Recurring Buy commands
@@ -45,7 +45,7 @@ interface CreateOpts {
   tradeQuoteCcy?: string;
   source?: string;
   recurringTimeType?: string;
-  /** Smart Buy config as a JSON string; omitted creates a plain recurring buy. */
+  /** Smart recurring buy config as a JSON string; omitted creates a plain recurring buy. */
   smartBuy?: string;
   aiBuilderCode?: string;
   json: boolean;
@@ -261,7 +261,7 @@ export function cmdRecurringAmendTime(
 }
 
 /**
- * Replace the whole Smart Buy config. An omitted --smartBuy is NOT "keep current": the tool sends
+ * Replace the whole Smart recurring buy config. An omitted --smartBuy is NOT "keep current": the tool sends
  * `smartBuy: null`, which switches the strategy to normal mode (contract §4.3).
  */
 export function cmdRecurringAmendSmartBuy(
@@ -270,5 +270,5 @@ export function cmdRecurringAmendSmartBuy(
 ): Promise<void> {
   const args: Record<string, unknown> = { algoId: opts.algoId };
   if (opts.smartBuy !== undefined) args["smartBuy"] = opts.smartBuy;
-  return simpleAction(run, "recurring_amend_smart_buy", args, "Recurring Buy Smart Buy amended", opts);
+  return simpleAction(run, "recurring_amend_smart_buy", args, "Smart recurring buy amended", opts);
 }

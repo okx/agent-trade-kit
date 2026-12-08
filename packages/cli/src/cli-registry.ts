@@ -881,8 +881,8 @@ export const CLI_REGISTRY: CliRegistry = {
           },
           "amend-smart-buy": {
             toolName: "recurring_amend_smart_buy",
-            usage: "okx bot recurring amend-smart-buy --algoId <id> [--smartBuy '<json>']\n                         smartBuy: JSON {\"basis\":\"COST_BASIS\",\"params\":{\"aboveList\":[{\"trigger\":\"1.1\",\"multiplier\":\"0.5\"}],\"belowList\":[{\"trigger\":\"0.9\",\"multiplier\":\"1.5\"}]}}; basis: COST_BASIS | MOVING_AVERAGE (also needs \"period\":\"30\" (days) inside params) | AHR999_INDEX; exactly one rule per side; period only for MOVING_AVERAGE\n                         replaces the WHOLE Smart Buy config (nothing is merged); omitting --smartBuy (or --smartBuy null) switches back to normal mode (Smart Buy off)",
-            description: "Switch a Recurring Buy strategy between normal mode and Smart Buy mode, or change its Smart Buy config (whole-config replace)",
+            usage: "okx bot recurring amend-smart-buy --algoId <id> [--smartBuy '<json>']\n                         smartBuy: JSON {\"basis\":\"COST_BASIS\",\"params\":{\"aboveList\":[{\"trigger\":\"1.1\",\"multiplier\":\"0.5\"}],\"belowList\":[{\"trigger\":\"0.9\",\"multiplier\":\"1.5\"}]}}; basis: COST_BASIS | MOVING_AVERAGE (also needs \"period\":\"30\" (days) inside params) | AHR999_INDEX; exactly one rule per side; period only for MOVING_AVERAGE\n                         replaces the WHOLE Smart recurring buy config (nothing is merged); omitting --smartBuy (or --smartBuy null) switches back to normal mode (Smart recurring buy off)",
+            description: "Switch a Recurring Buy strategy between normal mode and Smart recurring buy mode, or change its Smart recurring buy config (whole-config replace)",
           },
           "add-investment": {
             toolName: "recurring_add_investment",

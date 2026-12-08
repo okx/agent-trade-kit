@@ -1,14 +1,14 @@
 /**
- * Unit tests for Smart Buy on the Recurring Buy tools (create + amend-smart-buy).
+ * Unit tests for Smart recurring buy on the Recurring Buy tools (create + amend-smart-buy).
  *
- * Request/response fixtures are copied from the Smart Buy OpenAPI contract
+ * Request/response fixtures are copied from the Smart recurring buy OpenAPI contract
  * ("智能定投 OpenAPI 创建与编辑接口" §2.5, §3.2, §3.3, §4.2, §4.3, §4.5).
  * Scope decision: exactly ONE rule per side for every basis (multi-tier is NOT supported).
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { registerRecurringTools } from "../src/tools/bot/recurring.js";
-import { SMART_BUY_PROP, parseSmartBuy } from "../src/tools/bot/recurring-smart-buy.js";
+import { SMART_BUY_PROP, parseSmartBuy } from "../src/tools/bot/smart-recurring-buy.js";
 import { NetworkError, OkxApiError, ValidationError } from "../src/utils/errors.js";
 import type { ToolContext, ToolSpec } from "../src/tools/types.js";
 
@@ -57,7 +57,7 @@ const AHR999 = {
 const json = (v: unknown) => JSON.stringify(v);
 
 const VALID_CREATE = {
-  stgyName: "BTC ETH Smart Buy",
+  stgyName: "BTC ETH Smart recurring buy",
   recurringList: '[{"ccy":"BTC","ratio":"0.5"},{"ccy":"ETH","ratio":"0.5"}]',
   period: "daily",
   recurringDay: "1",
@@ -157,7 +157,7 @@ describe("recurring_create_order — smartBuy", () => {
     const body = calls[0].payload as Record<string, unknown>;
     assert.deepEqual(body["smartBuy"], MA30);
     assert.equal(body["tag"], "MYBOT");
-    assert.equal(body["stgyName"], "BTC ETH Smart Buy");
+    assert.equal(body["stgyName"], "BTC ETH Smart recurring buy");
     assert.equal(body["amt"], "100");
   });
 
@@ -345,7 +345,7 @@ describe("recurring_amend_smart_buy", () => {
     assert.equal(calls.length, 0);
   });
 
-  it("guards a 5xx business code too, without rewriting it as a Smart Buy hint", async () => {
+  it("guards a 5xx business code too, without rewriting it as a Smart recurring buy hint", async () => {
     const client = { privatePost: async () => { throw new OkxApiError("server error", { code: "500" }); } };
     await assert.rejects(
       () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
@@ -353,7 +353,7 @@ describe("recurring_amend_smart_buy", () => {
     );
   });
 
-  it("rejects an explicit empty / whitespace smartBuy (an unset variable must not close Smart Buy) and a non-string smartBuy", async () => {
+  it("rejects an explicit empty / whitespace smartBuy (an unset variable must not close Smart recurring buy) and a non-string smartBuy", async () => {
     for (const smartBuy of ["", "   "]) {
       const { client, calls } = makeClient([], ok);
       await assert.rejects(() => spec().handler({ algoId: "1", smartBuy }, ctx(client)), ValidationError);
@@ -402,7 +402,7 @@ describe("recurring_amend_smart_buy", () => {
   });
 });
 
-describe("Smart Buy examples shown to users", () => {
+describe("Smart recurring buy examples shown to users", () => {
   const EXAMPLE = /\{"basis":.*?\}\]\}\}/;
 
   it("the example in the smartBuy schema description parses and passes the local validation", () => {

@@ -17,7 +17,7 @@ import {
   readSchedule,
   requireStrategyName,
 } from "./recurring-validation.js";
-import { SMART_BUY_PROP, parseSmartBuy, withSmartBuyErrorHints } from "./recurring-smart-buy.js";
+import { SMART_BUY_PROP, parseSmartBuy, withSmartBuyErrorHints } from "./smart-recurring-buy.js";
 import { normalizeRecurringWrite } from "./write-result.js";
 import { NetworkError, OkxApiError, OkxMcpError } from "../../utils/errors.js";
 
@@ -328,7 +328,7 @@ export function registerRecurringTools(): ToolSpec[] {
           recurringTimeType: { type: "string", enum: ["1", "2"], description: "1=custom time (default), 2=immediate trigger" },
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Optional. Omit for normal mode (plain fixed-amount recurring buy); pass a config to create in Smart Buy mode. ${SMART_BUY_PROP.description}`,
+            description: `Optional. Omit for normal mode (plain fixed-amount recurring buy); pass a config to create in Smart recurring buy mode. ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["stgyName", "recurringList", "period", "recurringTime", "timeZone", "amt", "investmentCcy", "tdMode"],
@@ -446,11 +446,11 @@ export function registerRecurringTools(): ToolSpec[] {
     },
     {
       name: "recurring_amend_smart_buy",
-      title: "Recurring Buy Amend Smart Buy",
+      title: "Amend Smart Recurring Buy",
       module: "bot.recurring",
       description:
-        "Switch a Recurring Buy strategy between normal mode and Smart Buy mode, or change its Smart Buy config. Pass the complete config to use Smart Buy mode; it replaces the WHOLE config (nothing is merged). " +
-        "[CAUTION] Omitting smartBuy (or passing null) switches the strategy back to normal mode (Smart Buy off); do it only when the user asked for normal mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
+        "Switch a Recurring Buy strategy between normal mode and Smart recurring buy mode, or change its Smart recurring buy config. Pass the complete config to use Smart recurring buy mode; it replaces the WHOLE config (nothing is merged). " +
+        "[CAUTION] Omitting smartBuy (or passing null) switches the strategy back to normal mode (Smart recurring buy off); do it only when the user asked for normal mode and confirm first. Base amount, coin ratios, schedule and price range are not changed, and no buy is triggered.",
       isWrite: true,
       destructiveHint: false,
       idempotentHint: true,
@@ -460,7 +460,7 @@ export function registerRecurringTools(): ToolSpec[] {
           algoId: ALGO_ID_PROP,
           smartBuy: {
             ...SMART_BUY_PROP,
-            description: `Complete new config for Smart Buy mode. Omit (or "null") to switch to normal mode. ${SMART_BUY_PROP.description}`,
+            description: `Complete new config for Smart recurring buy mode. Omit (or "null") to switch to normal mode. ${SMART_BUY_PROP.description}`,
           },
         },
         required: ["algoId"],
@@ -494,7 +494,7 @@ export function registerRecurringTools(): ToolSpec[] {
       name: "recurring_get_orders",
       title: "Recurring Buy List",
       module: "bot.recurring",
-      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart Buy config object, or null in normal mode. Filter by algoId to read one strategy's current mode.",
+      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart recurring buy config object, or null in normal mode. Filter by algoId to read one strategy's current mode.",
       isWrite: false,
       inputSchema: {
         type: "object",

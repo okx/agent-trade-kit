@@ -2,7 +2,7 @@ import { OkxApiError, ValidationError } from "../../utils/errors.js";
 import type { ToolArgs, ToolContext } from "../types.js";
 
 /**
- * Smart Buy configuration of a Recurring Buy strategy (OpenAPI contract
+ * Smart recurring buy configuration of a Recurring Buy strategy (OpenAPI contract
  * "智能定投 OpenAPI 创建与编辑接口", §2). Create and amend-smart-buy share this parser.
  *
  * Scope decision: EXACTLY ONE rule per side (aboveList and belowList) for every basis.
@@ -112,7 +112,7 @@ function parseBasis(root: Obj): SmartBuyBasis {
 }
 
 /**
- * Parse the `smartBuy` JSON string. Omitted / the literal "null" means "no Smart Buy" and returns null
+ * Parse the `smartBuy` JSON string. Omitted / the literal "null" means "no Smart recurring buy" and returns null
  * (create: normal mode; amend: switch to normal mode). An explicit empty / whitespace string is
  * rejected: an unset shell variable must not silently switch an existing strategy to normal mode.
  * Anything else is validated and returned in the exact shape the API expects.
@@ -121,7 +121,7 @@ export function parseSmartBuy(raw: string | undefined): SmartBuyConfig | null {
   if (raw === undefined) return null;
   if (raw.trim() === "") {
     throw new ValidationError(
-      'Parameter "smartBuy" is empty. Omit it or pass the literal null for normal mode, or pass the complete Smart Buy JSON.',
+      'Parameter "smartBuy" is empty. Omit it or pass the literal null for normal mode, or pass the complete Smart recurring buy JSON.',
     );
   }
   if (raw.trim() === "null") return null;
@@ -152,7 +152,7 @@ const EX_JSON = '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","
 export const SMART_BUY_PROP = {
   type: "string",
   description:
-    `Smart Buy config as a JSON object, e.g. ${EX_JSON}. ` +
+    `Smart recurring buy config as a JSON object, e.g. ${EX_JSON}. ` +
     "basis is COST_BASIS (cost line), MOVING_AVERAGE (also needs params.period in days, e.g. \"30\") or AHR999_INDEX; period is not allowed for the other two. " +
     "Exactly one rule per side (aboveList and belowList) for every basis. " +
     "Values are decimal strings; trigger/multiplier/period ranges are enforced by the server.",
@@ -160,10 +160,10 @@ export const SMART_BUY_PROP = {
 
 /** Business codes of amend-smart-buy that deserve an actionable hint (contract §5). No hint may say "retry": see isUncertainOutcome. */
 const SMART_BUY_ERROR_HINTS: Readonly<Record<string, string>> = {
-  "50014": "A required parameter is missing: pass --algoId and, to use Smart Buy mode, a complete --smartBuy object with basis and params.",
-  "51000": "A Smart Buy value was rejected: check basis, the MA period, the trigger/multiplier ranges and that the belowList trigger is not greater than the aboveList trigger. Allowed ranges are set by the server.",
+  "50014": "A required parameter is missing: pass --algoId and, to use Smart recurring buy mode, a complete --smartBuy object with basis and params.",
+  "51000": "A Smart recurring buy value was rejected: check basis, the MA period, the trigger/multiplier ranges and that the belowList trigger is not greater than the aboveList trigger. Allowed ranges are set by the server.",
   "51291": "The strategy does not exist or is not accessible: check the algoId with `okx bot recurring orders` (it must be a Recurring Buy strategy of this account).",
-  "55184": "Nothing changed: the strategy already has this exact Smart Buy config (or the strategy is already in normal mode). No action is needed unless the user wants a different config.",
+  "55184": "Nothing changed: the strategy already has this exact Smart recurring buy config (or the strategy is already in normal mode). No action is needed unless the user wants a different config.",
   "51059": "The strategy cannot be edited in its current state: it must be running or paused and not in the middle of an investment. Check `okx bot recurring details --algoId <id>`, wait a moment, then ask the user.",
 };
 

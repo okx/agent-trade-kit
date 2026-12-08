@@ -100,7 +100,7 @@ Source: verified via OKX demo API (`/api/v5/tradingBot/grid/orders-algo-details`
 
 ### recurring (`bot/recurring.ts`) — CLI-only
 - Recurring Buy strategies; module `bot.recurring` is in `CLI_ONLY_MODULE_IDS`, **not** in `MODULES`, so no `recurring_*` tool is ever served over MCP. Reachable only as `okx bot recurring <sub>`. Full endpoint/validation notes: [recurring-api.md](recurring-api.md)
-- 13 tools: `recurring_create_order`, `recurring_get_orders` (`status=active|history`), `recurring_get_order_details`, `recurring_get_sub_orders`, `recurring_pause`, `recurring_restart`, `recurring_stop_order`, `recurring_amend_name`, `recurring_amend_price_range`, `recurring_amend_amount`, `recurring_amend_time`, `recurring_amend_smart_buy` (Smart Buy, whole-config replace, exactly one rule per side), `recurring_add_investment`
+- 13 tools: `recurring_create_order`, `recurring_get_orders` (`status=active|history`), `recurring_get_order_details`, `recurring_get_sub_orders`, `recurring_pause`, `recurring_restart`, `recurring_stop_order`, `recurring_amend_name`, `recurring_amend_price_range`, `recurring_amend_amount`, `recurring_amend_time`, `recurring_amend_smart_buy` (Smart recurring buy, whole-config replace, exactly one rule per side), `recurring_add_investment`
 
 ### Sub-module ID Expansion
 

@@ -286,8 +286,8 @@ okx bot recurring amend-price-range --algoId <id> --recurringList '[{"ccy":"BTC"
 okx bot recurring amend-amount --algoId <id> --amount 20
 okx bot recurring amend-time --algoId <id> --recurringTimeType 1 --period monthly --recurringDay 1 --recurringTime 11 --timeZone 8
 okx bot recurring amend-smart-buy --algoId <id> --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
-# Smart Buy: basis COST_BASIS | MOVING_AVERAGE (+ "period":"30") | AHR999_INDEX; exactly one rule per side.
-# amend-smart-buy replaces the WHOLE config; omitting --smartBuy (or --smartBuy null) switches back to normal mode (Smart Buy off). An explicit empty --smartBuy "" is rejected.
+# Smart recurring buy: basis COST_BASIS | MOVING_AVERAGE (+ "period":"30") | AHR999_INDEX; exactly one rule per side.
+# amend-smart-buy replaces the WHOLE config; omitting --smartBuy (or --smartBuy null) switches back to normal mode (Smart recurring buy off). An explicit empty --smartBuy "" is rejected.
 # create accepts the same --smartBuy JSON; omit it for a plain recurring buy.
 okx bot recurring add-investment --algoId <id> --amount 20
 ```

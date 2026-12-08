@@ -101,7 +101,7 @@ These are core tool specs behind the `okx bot recurring <sub>` commands. The mod
 | `recurring_amend_price_range` | Change the per-coin price range in which it may buy |
 | `recurring_amend_amount` | Change the amount invested per cycle |
 | `recurring_amend_time` | Change the schedule (`recurringTimeType=2` buys immediately) |
-| `recurring_amend_smart_buy` | Switch between normal mode and Smart Buy mode, or change the Smart Buy config (replaces the whole config; one rule per side; omitting `smartBuy` switches to normal mode) |
+| `recurring_amend_smart_buy` | Switch between normal mode and Smart recurring buy mode, or change the Smart recurring buy config (replaces the whole config; one rule per side; omitting `smartBuy` switches to normal mode) |
 | `recurring_add_investment` | Add an extra one-off investment (real trade) |
 
 ### Important: `tdMode` and `acctLv`
@@ -237,7 +237,7 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
-# Smart Buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to normal mode; an explicit empty --smartBuy "" is rejected
+# Smart recurring buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to normal mode; an explicit empty --smartBuy "" is rejected
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20
