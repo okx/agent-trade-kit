@@ -101,7 +101,7 @@ const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the cu
 // amend-smart-buy returns no config: read it back from the list endpoint (data[].bot.recurring.smartBuy).
 const CHECK_SMART_BUY =
   "run `okx bot recurring orders --algoId <id> --json` (add --history if the strategy is stopped) and compare its smartBuy with the intended config: " +
-  "equal shows the strategy currently has the intended config (null = normal mode) but does not prove that this request ran; a missing record, an unreadable value or a difference leaves the outcome unconfirmed. " +
+  "equal means the list returned the intended config (null = normal mode); the list can lag and this does not prove that this request ran; a missing record, an unreadable value or a difference leaves the outcome unconfirmed. " +
   "Resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the current and the intended config and let them decide; " +
   "55184 only means the config was identical when the server handled that request";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
