@@ -376,11 +376,25 @@ describe("recurring_amend_smart_buy", () => {
         () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
         (err: unknown) => {
           const e = err as OkxApiError;
-          return e instanceof OkxApiError && /no success code/.test(e.message) && /Do not retry on your own/.test(e.suggestion ?? "");
+          return e instanceof OkxApiError && /no success code/.test(e.message)
+            && /Do not retry on your own/.test(e.suggestion ?? "") && /orders --algoId <id> --json/.test(e.suggestion ?? "");
         },
       );
     });
   }
+
+  it("keeps real error codes ahead of the missing-code check: code '1' and a failed sCode item still surface as such", async () => {
+    const one = makeClient([], { code: "1", msg: "boom" });
+    await assert.rejects(
+      () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(one.client)),
+      (err: unknown) => err instanceof OkxApiError && (err as OkxApiError).code === "1" && /boom/.test((err as OkxApiError).message),
+    );
+    const item = makeClient([{ sCode: "51000", sMsg: "bad value" }], undefined);
+    await assert.rejects(
+      () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(item.client)),
+      (err: unknown) => err instanceof OkxApiError && (err as OkxApiError).code === "51000",
+    );
+  });
 
   it("keeps the older recurring writes unchanged: an envelope without a code is still accepted there", async () => {
     const { client } = makeClient([], {});

@@ -237,7 +237,7 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
-# Smart Buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to normal mode
+# Smart Buy: whole-config replace, exactly one rule per side; omitting --smartBuy switches to normal mode; an explicit empty --smartBuy "" is rejected
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20
@@ -483,7 +483,7 @@ okx bot recurring restart --algoId <id>
 okx bot recurring stop --algoId <id>
 okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-amount --algoId <id> --amount 20
-# 智能定投：整体替换配置，每侧仅一条规则；省略 --smartBuy 即切换为普通模式
+# 智能定投：整体替换配置，每侧仅一条规则；省略 --smartBuy 即切换为普通模式；显式传空字符串 --smartBuy "" 会被拒绝
 okx bot recurring amend-smart-buy --algoId <id> \
   --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
 okx bot recurring add-investment --algoId <id> --amount 20

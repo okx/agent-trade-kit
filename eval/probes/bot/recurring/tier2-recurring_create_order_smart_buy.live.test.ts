@@ -38,7 +38,7 @@ function matchesConfig(raw: string | undefined, basis: string, period: string | 
   try { cfg = JSON.parse(raw); } catch { return false; }
   if (cfg === null || typeof cfg !== 'object') return false;
   const p = cfg.params;
-  const one = (l: Rule[] | undefined, [t, m]: [string, string]) => Array.isArray(l) && l.length === 1 && String(l[0].trigger) === t && String(l[0].multiplier) === m;
+  const one = (l: Rule[] | undefined, [t, m]: [string, string]) => Array.isArray(l) && l.length === 1 && l[0] !== null && typeof l[0] === 'object' && String(l[0].trigger) === t && String(l[0].multiplier) === m;
   const periodOk = period === undefined ? p?.period === undefined || p?.period === null : String(p?.period) === period;
   return cfg.basis === basis && periodOk && one(p?.aboveList, above) && one(p?.belowList, below);
 }

@@ -6,8 +6,8 @@ import { smartBuyMode, smartBuyRows } from "./recurring-smart-buy-view.js";
 // Recurring Buy commands
 //
 // Write tools throw OkxApiError when an item reports sCode != 0 or the response
-// envelope reports a top-level code other than "0", and four
-// endpoints (amend-time, amend-amount, amend-price-range, add-investment)
+// envelope reports a top-level code other than "0", and five
+// endpoints (amend-time, amend-amount, amend-price-range, amend-smart-buy, add-investment)
 // return no data on success. So a returned write is a success (create is the one
 // exception: the tool rejects a response without an algoId) and the strategy id
 // falls back to the one the caller passed in.

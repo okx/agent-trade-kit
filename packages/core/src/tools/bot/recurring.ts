@@ -101,7 +101,7 @@ const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the cu
 // amend-smart-buy returns no config: read it back from the list endpoint (data[].bot.recurring.smartBuy).
 const CHECK_SMART_BUY =
   "run `okx bot recurring orders --algoId <id> --json` (add --history if the strategy is stopped) and compare its smartBuy with the intended config: " +
-  "equal means the write was applied, different means it was not or the strategy changed in the meantime. " +
+  "equal means the write was applied (for normal mode only if the config was visible before the amend; otherwise the read cannot confirm it), different means it was not or the strategy changed in the meantime. " +
   "Resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the current and the intended config and let them decide; " +
   "55184 only means the config was identical when the server handled that request";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
@@ -245,7 +245,7 @@ const amendSmartBuyHandler: Handler = async (rawArgs, context) => {
     privateRateLimit("recurring_amend_smart_buy", RPS),
   );
   // Contract: success is code "0" with data []. An empty/odd 200 body must not be reported as applied.
-  return normalizeRecurringWrite(response, { requireSuccessCode: true });
+  return normalizeRecurringWrite(response, { requireSuccessCode: true, checkHint: CHECK_SMART_BUY });
 };
 
 const getOrderDetailsHandler: Handler = async (rawArgs, context) => {

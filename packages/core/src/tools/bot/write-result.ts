@@ -22,6 +22,8 @@ export interface RecurringWriteOptions {
    * Buy writes keep accepting an envelope without a code.
    */
   requireSuccessCode?: boolean;
+  /** Read command that tells whether the write landed, phrased to follow "Do not retry on your own: ". */
+  checkHint?: string;
 }
 
 function isFailedItem(item: unknown): item is Record<string, unknown> {
@@ -62,7 +64,7 @@ export function normalizeRecurringWrite(
   if (options.requireSuccessCode && topCode !== "0") {
     throw new OkxApiError("The server response carries no success code, so the write cannot be confirmed.", {
       endpoint: response.endpoint,
-      suggestion: "The change may or may not have been applied. Do not retry on your own: tell the user the outcome is unconfirmed, and let them decide.",
+      suggestion: `The change may or may not have been applied. Do not retry on your own: ${options.checkHint ?? "check the strategy state"}, tell the user what you found (or that the outcome is unconfirmed), and let them decide.`,
     });
   }
   if (options.requireAlgoId && !hasAlgoId(items[0])) {

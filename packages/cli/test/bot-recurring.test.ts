@@ -34,6 +34,7 @@ import {
   validateCliAiBuilderCodeUsage,
 } from "../src/index.js";
 import { parseCli, type CliValues } from "../src/parser.js";
+import { readSmartBuyState, smartBuyMode, smartBuyRows } from "../src/commands/recurring-smart-buy-view.js";
 
 let out: string[] = [];
 let err: string[] = [];
@@ -246,6 +247,51 @@ describe("recurring command output", () => {
     assert.deepEqual((json[1]!["bot"] as { recurring: { smartBuy: unknown } }).recurring.smartBuy, { basis: "COST_BASIS", params: rules });
   });
 
+  it("never shows a Smart Buy value it cannot read as normal mode", () => {
+    const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
+    const unreadable: Array<[string, Record<string, unknown>]> = [
+      ["string-encoded config", { smartBuy: '{"basis":"COST_BASIS"}' }],
+      ["array", { smartBuy: [] }],
+      ["the string 'null'", { smartBuy: "null" }],
+      ["false", { smartBuy: false }],
+      ["empty object", { bot: { recurring: { smartBuy: {} } } }],
+      ["config without a basis", { bot: { recurring: { smartBuy: { params: rules } } } }],
+      ["bot is a string", { bot: "x" }],
+      ["recurring is an array", { bot: { recurring: [] } }],
+    ];
+    for (const [name, item] of unreadable) {
+      assert.equal(smartBuyMode(item), "unknown", name);
+      assert.equal(readSmartBuyState(item).kind, "unknown", name);
+    }
+    assert.equal(smartBuyMode({}), "normal");
+    assert.equal(smartBuyMode({ bot: {} }), "normal");
+    assert.equal(smartBuyMode({ bot: { recurring: {} } }), "normal");
+    assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: null } } }), "normal");
+    // nested and top-level disagreeing on null vs config is a misread, never normal mode
+    assert.equal(smartBuyMode({ smartBuy: { basis: "COST_BASIS", params: rules }, bot: { recurring: { smartBuy: null } } }), "unknown");
+    assert.equal(smartBuyMode({ smartBuy: null, bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } }), "unknown");
+    assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: { basis: " ", params: rules } } } }), "unknown");
+    // the nested path wins over a top-level value
+    assert.equal(smartBuyMode({ smartBuy: { basis: "AHR999_INDEX", params: rules }, bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } }), "COST_BASIS");
+  });
+
+  it("lists every tier of a multi-tier config in the detail rows", () => {
+    const item = { bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: {
+      aboveList: [{ trigger: "1.1", multiplier: "0.5" }, { trigger: "1.5", multiplier: "0.3" }],
+      belowList: [{ trigger: "0.9", multiplier: "1.5" }],
+    } } } } };
+    assert.equal(smartBuyRows(item)["above"], "trigger 1.1 -> x0.5; trigger 1.5 -> x0.3");
+  });
+
+  it("details: an explicit smartBuy null shows normal, an absent field adds nothing, an unreadable value says unknown", async () => {
+    const detail = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT" };
+    await cmdRecurringDetails(spyRunner([{ ...detail, bot: { recurring: { smartBuy: null } } }]).run, { algoId: "1", json: false });
+    assert.match(output(), /smartBuy\s+normal/);
+    out = [];
+    await cmdRecurringDetails(spyRunner([{ ...detail, smartBuy: "garbage" }]).run, { algoId: "1", json: false });
+    assert.match(output(), /smartBuy\s+unknown/);
+  });
+
   it("details prints the Smart Buy config only when the response carries it", async () => {
     const detail = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT" };
     await cmdRecurringDetails(spyRunner([detail]).run, { algoId: "1", json: false });
@@ -341,6 +387,15 @@ describe("recurring registry", () => {
   it("documents the negative time zone form and the tdMode mapping on create", () => {
     assert.match(commands["create"]!.usage, /--timeZone=-5/);
     assert.match(commands["create"]!.usage, /--tdMode/);
+  });
+});
+
+describe("parseCli — smartBuy value routing", () => {
+  it("passes an explicit empty --smartBuy through as '' (core rejects it) and the literal null as 'null'", () => {
+    const empty = parseCli(["bot", "recurring", "amend-smart-buy", "--algoId", "1", "--smartBuy", ""]);
+    assert.equal(empty.values.smartBuy, "");
+    const eq = parseCli(["bot", "recurring", "amend-smart-buy", "--algoId=1", "--smartBuy=null"]);
+    assert.equal(eq.values.smartBuy, "null");
   });
 });
 
