@@ -18,7 +18,7 @@ Contract source of truth: the OKX V5 Recurring Buy OpenAPI document (13 endpoint
 | `recurring_amend_smart_buy` | POST `/amend-smart-buy` — body `{algoId, smartBuy}`; `smartBuy: null` (omitted) switches the strategy to normal mode (Smart Buy off); replaces the whole config | `amend-smart-buy` |
 | `recurring_add_investment` | POST `/add-investment` | `add-investment` |
 | `recurring_get_order_details` | GET `/orders-algo-details` | `details` |
-| `recurring_get_orders` | GET `/orders-algo-pending` (`status=active`, default) or `/orders-algo-history` (`status=history`); each item carries the current Smart Buy config at `bot.recurring.smartBuy` (absent = normal mode) | `orders [--history]` (`mode` column) |
+| `recurring_get_orders` | GET `/orders-algo-pending` (`status=active`, default) or `/orders-algo-history` (`status=history`); each item carries the current mode at `bot.recurring.smartBuy`: a config object, or `null` in normal mode (a missing / unreadable value is shown as `unknown`) | `orders [--history]` (`mode` column) |
 | `recurring_get_sub_orders` | GET `/sub-orders` (`ordType`: `market`, or `manual_add_order` for `add-investment` orders) | `sub-orders` |
 
 ## Parameter rules enforced client-side (only those written in the contract)

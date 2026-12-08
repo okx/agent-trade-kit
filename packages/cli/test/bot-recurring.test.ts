@@ -227,11 +227,12 @@ describe("recurring command output", () => {
     const base = { stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT", cycles: "2", totalPnl: "1", pnlRatio: "0.1", cTime: "1699932133373" };
     const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
     const rows = [
-      { ...base, algoId: "100" },
+      { ...base, algoId: "100", bot: { recurring: { smartBuy: null } } },
       { ...base, algoId: "101", bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } },
       { ...base, algoId: "102", bot: { recurring: { smartBuy: { basis: "MOVING_AVERAGE", params: { period: "30", ...rules } } } } },
-      { ...base, algoId: "103", smartBuy: { basis: "AHR999_INDEX", params: rules } },
-      { ...base, algoId: "104", bot: { recurring: { smartBuy: null } } },
+      { ...base, algoId: "103", bot: { recurring: { smartBuy: { basis: "AHR999_INDEX", params: rules } } } },
+      { ...base, algoId: "104" }, // field missing: never shown as normal
+      { ...base, algoId: "105", smartBuy: { basis: "COST_BASIS", params: rules } }, // top-level copy is not read
     ];
     await cmdRecurringOrders(spyRunner(rows).run, { json: false });
     const lines = output().split("\n");
@@ -240,7 +241,9 @@ describe("recurring command output", () => {
     assert.match(modeOf("101"), /COST_BASIS/);
     assert.match(modeOf("102"), /MOVING_AVERAGE\/30/);
     assert.match(modeOf("103"), /AHR999_INDEX/);
-    assert.match(modeOf("104"), /\bnormal\b/);
+    assert.match(modeOf("104"), /\bunknown\b/);
+    assert.match(modeOf("105"), /\bunknown\b/);
+    assert.doesNotMatch(modeOf("104"), /\bnormal\b/);
     out = [];
     await cmdRecurringOrders(spyRunner(rows).run, { json: true });
     const json = JSON.parse(output()) as Array<Record<string, unknown>>;
@@ -250,10 +253,10 @@ describe("recurring command output", () => {
   it("never shows a Smart Buy value it cannot read as normal mode", () => {
     const rules = { aboveList: [{ trigger: "1.1", multiplier: "0.5" }], belowList: [{ trigger: "0.9", multiplier: "1.5" }] };
     const unreadable: Array<[string, Record<string, unknown>]> = [
-      ["string-encoded config", { smartBuy: '{"basis":"COST_BASIS"}' }],
-      ["array", { smartBuy: [] }],
-      ["the string 'null'", { smartBuy: "null" }],
-      ["false", { smartBuy: false }],
+      ["string-encoded config", { bot: { recurring: { smartBuy: '{"basis":"COST_BASIS"}' } } }],
+      ["array", { bot: { recurring: { smartBuy: [] } } }],
+      ["the string 'null'", { bot: { recurring: { smartBuy: "null" } } }],
+      ["false", { bot: { recurring: { smartBuy: false } } }],
       ["empty object", { bot: { recurring: { smartBuy: {} } } }],
       ["config without a basis", { bot: { recurring: { smartBuy: { params: rules } } } }],
       ["bot is a string", { bot: "x" }],
@@ -263,16 +266,14 @@ describe("recurring command output", () => {
       assert.equal(smartBuyMode(item), "unknown", name);
       assert.equal(readSmartBuyState(item).kind, "unknown", name);
     }
-    assert.equal(smartBuyMode({}), "normal");
-    assert.equal(smartBuyMode({ bot: {} }), "normal");
-    assert.equal(smartBuyMode({ bot: { recurring: {} } }), "normal");
+    // a missing field is unknown (the contract returns an explicit null for normal mode), never normal
+    for (const missing of [{}, { bot: {} }, { bot: null }, { bot: { recurring: {} } }, { bot: { recurring: null } }, { smartBuy: null }, { smartBuy: { basis: "COST_BASIS", params: rules } }]) {
+      assert.equal(smartBuyMode(missing), "unknown", JSON.stringify(missing));
+      assert.equal(readSmartBuyState(missing).kind, "missing", JSON.stringify(missing));
+    }
     assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: null } } }), "normal");
-    // nested and top-level disagreeing on null vs config is a misread, never normal mode
-    assert.equal(smartBuyMode({ smartBuy: { basis: "COST_BASIS", params: rules }, bot: { recurring: { smartBuy: null } } }), "unknown");
-    assert.equal(smartBuyMode({ smartBuy: null, bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } }), "unknown");
     assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: { basis: " ", params: rules } } } }), "unknown");
-    // the nested path wins over a top-level value
-    assert.equal(smartBuyMode({ smartBuy: { basis: "AHR999_INDEX", params: rules }, bot: { recurring: { smartBuy: { basis: "COST_BASIS", params: rules } } } }), "COST_BASIS");
+    assert.equal(smartBuyMode({ bot: { recurring: { smartBuy: { basis: "MOVING_AVERAGE", params: { period: "30", ...rules } } } } }), "MOVING_AVERAGE/30");
   });
 
   it("lists every tier of a multi-tier config in the detail rows", () => {
@@ -283,12 +284,12 @@ describe("recurring command output", () => {
     assert.equal(smartBuyRows(item)["above"], "trigger 1.1 -> x0.5; trigger 1.5 -> x0.3");
   });
 
-  it("details: an explicit smartBuy null shows normal, an absent field adds nothing, an unreadable value says unknown", async () => {
+  it("details: an explicit null shows normal, a missing field adds nothing, an unreadable value says unknown", async () => {
     const detail = { algoId: "1", stgyName: "s", state: "running", period: "daily", amt: "10", investmentCcy: "USDT" };
     await cmdRecurringDetails(spyRunner([{ ...detail, bot: { recurring: { smartBuy: null } } }]).run, { algoId: "1", json: false });
     assert.match(output(), /smartBuy\s+normal/);
     out = [];
-    await cmdRecurringDetails(spyRunner([{ ...detail, smartBuy: "garbage" }]).run, { algoId: "1", json: false });
+    await cmdRecurringDetails(spyRunner([{ ...detail, bot: { recurring: { smartBuy: "garbage" } } }]).run, { algoId: "1", json: false });
     assert.match(output(), /smartBuy\s+unknown/);
   });
 

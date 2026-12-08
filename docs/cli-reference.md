@@ -277,7 +277,7 @@ okx bot recurring create --stgyName "BTC-ETH monthly" \
   --amt 100 --investmentCcy USDT --tdMode cash
 # Negative time zone: --timeZone=-5
 
-okx bot recurring orders [--history] [--algoId <id>]   # "mode" column: normal / COST_BASIS / MOVING_AVERAGE/<days> / AHR999_INDEX; --json has bot.recurring.smartBuy
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" column: normal (null) / COST_BASIS / MOVING_AVERAGE/<days> / AHR999_INDEX / unknown (missing or unreadable); --json has bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 okx bot recurring pause|restart|stop --algoId <id>
@@ -648,7 +648,7 @@ okx bot recurring create --stgyName "BTC-ETH 每月定投" \
   --amt 100 --investmentCcy USDT --tdMode cash
 # 负数时区：--timeZone=-5
 
-okx bot recurring orders [--history] [--algoId <id>]   # "mode" 列：普通 normal / COST_BASIS / MOVING_AVERAGE/<天数> / AHR999_INDEX；--json 含 bot.recurring.smartBuy
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" 列：normal（null，普通模式）/ COST_BASIS / MOVING_AVERAGE/<天数> / AHR999_INDEX / unknown（缺失或无法读取）；--json 含 bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 okx bot recurring pause|restart|stop --algoId <id>

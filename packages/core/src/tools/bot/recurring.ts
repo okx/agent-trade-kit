@@ -101,7 +101,7 @@ const CHECK_STATE = "run `okx bot recurring details --algoId <id>` to see the cu
 // amend-smart-buy returns no config: read it back from the list endpoint (data[].bot.recurring.smartBuy).
 const CHECK_SMART_BUY =
   "run `okx bot recurring orders --algoId <id> --json` (add --history if the strategy is stopped) and compare its smartBuy with the intended config: " +
-  "equal means the write was applied (for normal mode only if the config was visible before the amend; otherwise the read cannot confirm it), different means it was not or the strategy changed in the meantime. " +
+  "equal shows the strategy currently has the intended config (null = normal mode) but does not prove that this request ran; a missing record, an unreadable value or a difference leaves the outcome unconfirmed. " +
   "Resending replaces the WHOLE config, so it would also overwrite any change made to the strategy in the meantime; show the user the current and the intended config and let them decide; " +
   "55184 only means the config was identical when the server handled that request";
 const CHECK_BUY = "check `okx bot recurring sub-orders --algoId <id>` and `details`";
@@ -494,7 +494,7 @@ export function registerRecurringTools(): ToolSpec[] {
       name: "recurring_get_orders",
       title: "Recurring Buy List",
       module: "bot.recurring",
-      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current Smart Buy config (bot.recurring.smartBuy) when the strategy is in Smart Buy mode; without it the strategy is in normal mode. Filter by algoId to read one strategy's current mode.",
+      description: "List Recurring Buy strategies. status='active' (default) returns running/paused ones; status='history' returns stopped ones. Each item carries the current mode at bot.recurring.smartBuy: a Smart Buy config object, or null in normal mode. Filter by algoId to read one strategy's current mode.",
       isWrite: false,
       inputSchema: {
         type: "object",
