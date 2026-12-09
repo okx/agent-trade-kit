@@ -158,29 +158,34 @@ export const SMART_BUY_PROP = {
 } as const;
 
 /**
- * Business codes of amend-smart-buy that deserve an actionable hint (contract §5). No hint may say "retry": see isUncertainOutcome.
- * Actual server behavior (observed in testing) is authoritative where it differs from the contract: editing a stopped strategy
- * returns 51291 (not 51059), an unknown algoId returns 51000 (not 51291). So no hint may assume a single cause for its code,
- * and none may branch on the localized message text.
+ * Business codes with which amend-smart-buy rejects a request outright (contract §5). The server uses them loosely (testing:
+ * an already stopped strategy gave 51291, not 51059; an invalid algoId gave 51000 with "Parameter algoId error"), so this module does
+ * NOT translate a code into a cause: the server's own message is the reason and is passed through untouched. What it adds is
+ * a read-only next step, and it replaces the client's generic "Retry later ..." fallback (an HTTP 4xx with a business code),
+ * which the write guard would otherwise read as an uncertain outcome. No hint may say "retry": see isUncertainOutcome.
  */
-const SMART_BUY_ERROR_HINTS: Readonly<Record<string, string>> = {
-  "50014": "A required parameter is missing: pass --algoId and, to use a Smart recurring buy mode, a complete --smartBuy object with basis and params.",
-  "51000": "A parameter was rejected. Read the error message first: it names the parameter. If it names algoId (an unknown algoId also returns 51000), check the algoId with `okx bot recurring orders` (add --history for a stopped strategy). Otherwise check the smartBuy values: basis, the MA period, the trigger/multiplier ranges and that the belowList trigger is not greater than the aboveList trigger (allowed ranges are set by the server).",
-  "51291": "The strategy does not exist, is not accessible or has already stopped (a stopped strategy cannot be edited): check the algoId with `okx bot recurring orders --algoId <id>` and, if it is not listed, with --history (it must be a Recurring Buy strategy of this account).",
-  "55184": "Nothing changed: the server reports the strategy already had this exact Smart recurring buy config (or was already in Standard mode) when it handled this request. No action is needed unless the user wants a different config.",
-  "51059": "The strategy cannot be edited in its current state (for example an investment is in progress). Check `okx bot recurring details --algoId <id>`, wait a moment, then ask the user.",
-};
+const REJECTION_CODES: ReadonlySet<string> = new Set(["50014", "51000", "51291", "55184", "51059"]);
+
+const LOOK_AT_STRATEGY =
+  "To look at the strategy: `okx bot recurring orders --algoId <id> --json` (add --history if it is not listed, e.g. a stopped strategy).";
+
+const REJECTION_HINT =
+  "The server rejected this request: its message above gives the reason, so follow it and do not infer a cause from the code alone. " + LOOK_AT_STRATEGY;
+
+/** 55184 is named "parameter unchanged" by the contract; the server's message still comes first. */
+const UNCHANGED_HINT =
+  "The server reports that nothing changed (its message above says so): no action is needed unless the user wants a different config. " + LOOK_AT_STRATEGY;
 
 type Handler = (args: ToolArgs, context: ToolContext) => Promise<unknown>;
 
-/** Re-throw known amend-smart-buy business errors with the same code/message/endpoint/traceId and an actionable suggestion. */
+/** Re-throw amend-smart-buy rejections with the same code/message/endpoint/traceId and a suggestion that points at the server message. */
 export function withSmartBuyErrorHints(handler: Handler): Handler {
   return async (args, context) => {
     try {
       return await handler(args, context);
     } catch (error) {
-      const hint = error instanceof OkxApiError && error.code !== undefined ? SMART_BUY_ERROR_HINTS[error.code] : undefined;
-      if (!(error instanceof OkxApiError) || hint === undefined) throw error;
+      if (!(error instanceof OkxApiError) || error.code === undefined || !REJECTION_CODES.has(error.code)) throw error;
+      const hint = error.code === "55184" ? UNCHANGED_HINT : REJECTION_HINT;
       throw new OkxApiError(error.message, {
         code: error.code,
         endpoint: error.endpoint,

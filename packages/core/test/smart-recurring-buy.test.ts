@@ -10,6 +10,8 @@ import assert from "node:assert/strict";
 import { registerRecurringTools } from "../src/tools/bot/recurring.js";
 import { SMART_BUY_PROP, parseSmartBuy } from "../src/tools/bot/smart-recurring-buy.js";
 import { NetworkError, OkxApiError, ValidationError } from "../src/utils/errors.js";
+import { OkxRestClient } from "../src/client/rest-client.js";
+import type { OkxConfig } from "../src/config.js";
 import type { ToolContext, ToolSpec } from "../src/tools/types.js";
 
 const SPECS = registerRecurringTools();
@@ -302,41 +304,94 @@ describe("recurring_amend_smart_buy", () => {
     });
   }
 
-  it("does not blame smartBuy for every 51000: the hint tells the reader to read the named parameter and covers an unknown algoId", async () => {
-    const client = { privatePost: async () => { throw new OkxApiError("Parameter algoId error", { code: "51000" }); } };
-    await assert.rejects(
-      () => spec().handler({ algoId: "no-such-id", smartBuy: json(COST_BASIS) }, ctx(client)),
-      (err: unknown) => {
-        const e = err as OkxApiError;
-        const hint = e.suggestion ?? "";
-        return e.code === "51000" && e.message === "Parameter algoId error"
-          && /names the parameter/.test(hint) && /algoId/.test(hint) && /smartBuy values/.test(hint) && !/\bretry\b/i.test(hint);
-      },
-    );
+  it("passes the server's own message through and does not translate the code into a cause (51000 naming algoId, 51291 for a stopped strategy)", async () => {
+    for (const [code, message] of [
+      ["51000", "Parameter algoId error"],
+      ["51291", "The bot doesn't exist or has already stopped"],
+    ] as const) {
+      const client = { privatePost: async () => { throw new OkxApiError(message, { code, suggestion: "Retry later or verify endpoint parameters." }); } };
+      await assert.rejects(
+        () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
+        (err: unknown) => {
+          const e = err as OkxApiError;
+          const hint = e.suggestion ?? "";
+          assert.equal(e.code, code);
+          assert.equal(e.message, message); // the reason stays the server's wording
+          assert.match(hint, /message above gives the reason/);
+          assert.match(hint, /orders --algoId <id> --json/);
+          assert.match(hint, /--history/);
+          // no cause is asserted from the code
+          assert.doesNotMatch(hint, /smartBuy value|trigger|MA period|already stopped|does not exist|not accessible|basis/i);
+          // the client's generic retry fallback is replaced, so the write guard does not read it as an uncertain outcome
+          assert.doesNotMatch(hint, /\bretry\b/i);
+          assert.doesNotMatch(hint, /Do not retry on your own/);
+          return true;
+        },
+      );
+    }
   });
 
-  it("51291 also covers an already stopped strategy, and points at --history", async () => {
-    const client = { privatePost: async () => { throw new OkxApiError("The bot doesn't exist or has already stopped", { code: "51291" }); } };
+  it("55184 is the only code-specific hint: nothing changed, no action needed", async () => {
+    const client = { privatePost: async () => { throw new OkxApiError("Parameter not changed", { code: "55184" }); } };
     await assert.rejects(
       () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
       (err: unknown) => {
         const hint = (err as OkxApiError).suggestion ?? "";
-        return /already stopped/.test(hint) && /--history/.test(hint) && /orders --algoId/.test(hint);
+        return /nothing changed/.test(hint) && /message above says so/.test(hint) && /no action is needed/.test(hint)
+          && /orders --algoId <id> --json/.test(hint) && !/rejected this request/.test(hint) && !/\bretry\b/i.test(hint);
       },
     );
   });
 
-  it("distinguishes the five codes by suggestion", async () => {
-    const seen = new Set<string>();
-    for (const code of ["50014", "51000", "51291", "55184", "51059"]) {
-      const client = { privatePost: async () => { throw new OkxApiError("x", { code }); } };
-      try {
-        await spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client));
-      } catch (err) {
-        seen.add((err as OkxApiError).suggestion ?? "");
+  it("every rejection code gets the message-referencing hint (55184 its own), also when the client attached the generic retry fallback", async () => {
+    for (const suggestion of [undefined, "Retry later or verify endpoint parameters."]) {
+      const seen = new Set<string>();
+      for (const code of ["50014", "51000", "51291", "51059"]) {
+        const client = { privatePost: async () => { throw new OkxApiError("x", { code, suggestion }); } };
+        try {
+          await spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client));
+        } catch (err) {
+          const hint = (err as OkxApiError).suggestion ?? "";
+          assert.match(hint, /message above gives the reason/);
+          assert.doesNotMatch(hint, /\bretry\b/i);
+          seen.add(hint);
+        }
       }
+      assert.equal(seen.size, 1);
+      const unchanged = { privatePost: async () => { throw new OkxApiError("x", { code: "55184", suggestion }); } };
+      await assert.rejects(
+        () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(unchanged)),
+        (err: unknown) => {
+          const hint = (err as OkxApiError).suggestion ?? "";
+          return /nothing changed/.test(hint) && !/\bretry\b/i.test(hint) && !/rejected this request/.test(hint);
+        },
+      );
     }
-    assert.equal(seen.size, 5);
+  });
+
+  it("end to end through the real client: an HTTP 400 with a business code is a rejection, not an uncertain write", async () => {
+    const config: OkxConfig = {
+      hasAuth: true, apiKey: "k", secretKey: "s", passphrase: "p", profile: "default", baseUrl: "https://www.okx.com",
+      timeoutMs: 15_000, modules: [], readOnly: false, demo: true, site: "global", sourceTag: "test", verbose: false,
+    } as OkxConfig;
+    const fetchWith = (code: string, msg: string): typeof globalThis.fetch => async () =>
+      new Response(JSON.stringify({ code, msg, data: [] }), { status: 400, headers: { "Content-Type": "application/json" } });
+    for (const [code, msg] of [["51291", "The bot doesn't exist or has already stopped"], ["51000", "Parameter algoId error"]] as const) {
+      const client = new OkxRestClient(config, fetchWith(code, msg));
+      await assert.rejects(
+        () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
+        (err: unknown) => {
+          const e = err as OkxApiError;
+          const hint = e.suggestion ?? "";
+          assert.equal(e.code, code);
+          assert.equal(e.message, msg);
+          assert.match(hint, /message above gives the reason/);
+          assert.doesNotMatch(hint, /Do not retry on your own/);
+          assert.doesNotMatch(hint, /Retry later or verify endpoint parameters/);
+          return true;
+        },
+      );
+    }
   });
 
   it("leaves unrelated API errors (rate limit / auth) untouched", async () => {
