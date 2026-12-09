@@ -302,6 +302,30 @@ describe("recurring_amend_smart_buy", () => {
     });
   }
 
+  it("does not blame smartBuy for every 51000: the hint tells the reader to read the named parameter and covers an unknown algoId", async () => {
+    const client = { privatePost: async () => { throw new OkxApiError("Parameter algoId error", { code: "51000" }); } };
+    await assert.rejects(
+      () => spec().handler({ algoId: "no-such-id", smartBuy: json(COST_BASIS) }, ctx(client)),
+      (err: unknown) => {
+        const e = err as OkxApiError;
+        const hint = e.suggestion ?? "";
+        return e.code === "51000" && e.message === "Parameter algoId error"
+          && /names the parameter/.test(hint) && /algoId/.test(hint) && /smartBuy values/.test(hint) && !/\bretry\b/i.test(hint);
+      },
+    );
+  });
+
+  it("51291 also covers an already stopped strategy, and points at --history", async () => {
+    const client = { privatePost: async () => { throw new OkxApiError("The bot doesn't exist or has already stopped", { code: "51291" }); } };
+    await assert.rejects(
+      () => spec().handler({ algoId: "1", smartBuy: json(COST_BASIS) }, ctx(client)),
+      (err: unknown) => {
+        const hint = (err as OkxApiError).suggestion ?? "";
+        return /already stopped/.test(hint) && /--history/.test(hint) && /orders --algoId/.test(hint);
+      },
+    );
+  });
+
   it("distinguishes the five codes by suggestion", async () => {
     const seen = new Set<string>();
     for (const code of ["50014", "51000", "51291", "55184", "51059"]) {
