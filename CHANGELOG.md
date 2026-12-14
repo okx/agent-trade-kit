@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.3-beta.1] - 2026-12-14
+
+Beta release: Skill `metadata.version` and pinned CLI install versions remain at `1.5.2` per the stable-release-only policy.
+
 ### Added
 
 - **Smart recurring buy (智能定投) for Recurring Buy** (CLI-only module `bot.recurring`: 12 → 13 tools, writes 9 → 10; MCP tool list and token budget unchanged). `okx bot recurring create` accepts an optional `--smartBuy '<json>'` (`recurring_create_order` `smartBuy`), and the new `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> --smartBuy '<json>'|null` (`POST /api/v5/tradingBot/recurring/amend-smart-buy`) switches a strategy between Standard mode and a Smart recurring buy mode (Cost basis, MA, or AHR999 which is BTC only), or changes the Smart recurring buy config. A strategy is in Standard mode (no `smartBuy`) or one of the three Smart recurring buy modes (Cost basis, MA, AHR999). `smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`.

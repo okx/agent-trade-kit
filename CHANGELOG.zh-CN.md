@@ -11,6 +11,10 @@
 
 ## [Unreleased]
 
+## [1.5.3-beta.1] - 2026-12-14
+
+Beta 版本：按稳定版同步策略，所有 Skill 的 `metadata.version` 及锁定的 CLI 安装版本保持 `1.5.2`。
+
 ### 新增
 
 - **智能定投（Smart recurring buy）**（仅 CLI 模块 `bot.recurring`：工具 12 → 13，写工具 9 → 10；MCP 工具列表与 token 预算不变）。`okx bot recurring create` 新增可选 `--smartBuy '<json>'`（`recurring_create_order` 的 `smartBuy`）；新增 `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> --smartBuy '<json>'|null`（`POST /api/v5/tradingBot/recurring/amend-smart-buy`），用于在普通模式与某个智能定投模式（成本线、MA、AHR999，其中 AHR999 仅对 BTC 生效）之间切换，或修改智能定投配置。策略处于普通模式（无 `smartBuy`）或三种智能定投模式之一。`smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`。
