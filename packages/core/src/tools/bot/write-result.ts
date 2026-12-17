@@ -15,6 +15,15 @@ export interface RecurringWriteOptions {
    * the caller could not act on the strategy and a retry may create a duplicate.
    */
   requireAlgoId?: boolean;
+  /**
+   * The endpoint must answer with an explicit top-level code "0". A missing/empty code (an empty
+   * HTTP 200 body is parsed as `{}`) is not evidence that the server applied the write, so it is
+   * reported as an unconfirmed outcome instead of success. Off by default: the older Recurring
+   * Buy writes keep accepting an envelope without a code.
+   */
+  requireSuccessCode?: boolean;
+  /** Read command that tells whether the write landed, phrased to follow "Do not retry on your own: ". */
+  checkHint?: string;
 }
 
 function isFailedItem(item: unknown): item is Record<string, unknown> {
@@ -31,8 +40,8 @@ function hasAlgoId(item: unknown): boolean {
  * Normalise a Recurring Buy write response.
  * Items with sCode != "0" raise an OkxApiError, and so does a top-level code
  * other than "0" (the REST client does not throw on code "1"). Empty or absent
- * `data` is a success only when the envelope reports success: four endpoints
- * (amend-time, amend-amount, amend-price-range, add-investment) return no
+ * `data` is a success only when the envelope reports success: five endpoints
+ * (amend-time, amend-amount, amend-price-range, amend-smart-buy, add-investment) return no
  * payload on success. Pass `requireAlgoId` for endpoints that must return the
  * new strategy id (create).
  */
@@ -51,6 +60,12 @@ export function normalizeRecurringWrite(
   if (topCode !== "" && topCode !== "0") {
     const topMsg = typeof response.raw?.msg === "string" && response.raw.msg !== "" ? response.raw.msg : "Operation failed";
     throw new OkxApiError(`[${topCode}] ${topMsg}`, { code: topCode, endpoint: response.endpoint });
+  }
+  if (options.requireSuccessCode && topCode !== "0") {
+    throw new OkxApiError("The server response carries no success code, so the write cannot be confirmed.", {
+      endpoint: response.endpoint,
+      suggestion: `The change may or may not have been applied. Do not retry on your own: ${options.checkHint ?? "check the strategy state"}, tell the user what you found (or that the outcome is unconfirmed), and let them decide.`,
+    });
   }
   if (options.requireAlgoId && !hasAlgoId(items[0])) {
     throw new OkxApiError("The server reported success but returned no algoId, so the strategy cannot be confirmed.", {

@@ -111,16 +111,17 @@ describe("recurring tools — registration", () => {
     "recurring_amend_price_range",
     "recurring_amend_amount",
     "recurring_amend_time",
+    "recurring_amend_smart_buy",
     "recurring_add_investment",
   ];
   const READS = ["recurring_get_order_details", "recurring_get_orders", "recurring_get_sub_orders"];
 
-  it("registers exactly the 12 recurring_* tools in module bot.recurring", () => {
+  it("registers exactly the 13 recurring_* tools in module bot.recurring", () => {
     assert.deepEqual(SPECS.map((s) => s.name).sort(), [...WRITES, ...READS].sort());
     assert.ok(SPECS.every((s) => s.module === "bot.recurring"));
   });
 
-  it("flags 9 writes and 3 reads", () => {
+  it("flags 10 writes and 3 reads", () => {
     for (const name of WRITES) assert.equal(tool(name).isWrite, true, name);
     for (const name of READS) assert.equal(tool(name).isWrite, false, name);
   });
@@ -855,13 +856,15 @@ describe("recurring read tools", () => {
       recurring_amend_price_range: { algoId: "1", recurringList: '[{"ccy":"BTC","minPx":"","maxPx":""}]' },
       recurring_amend_amount: { algoId: "1", amount: "1" },
       recurring_amend_time: { algoId: "1", recurringTimeType: "2", period: "daily", timeZone: "8" },
+      recurring_amend_smart_buy: { algoId: "1" },
       recurring_add_investment: { algoId: "1", amount: "1" },
       recurring_get_order_details: { algoId: "1" },
       recurring_get_orders: {},
       recurring_get_sub_orders: { algoId: "1" },
     };
     for (const spec of SPECS) {
-      const { calls } = await run(spec.name, args[spec.name]!);
+      // A real response always carries the success code (amend-smart-buy requires it).
+      const { calls } = await run(spec.name, args[spec.name]!, DEFAULT_DATA, undefined, { code: "0" });
       assert.deepEqual(calls[0]!.rateLimit, { key: `private:${spec.name}`, capacity: 10, refillPerSecond: 10 }, spec.name);
     }
   });
