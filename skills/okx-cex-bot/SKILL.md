@@ -1,6 +1,7 @@
 ---
 name: okx-cex-bot
-description: Manage Grid bots (spot/contract/coin-margined), DCA Martingale bots (Spot DCA 现货马丁 / Contract DCA 合约马丁), Smart Portfolio bots (智能组合, auto-rebalancing multi-asset portfolio; pause/resume rebalancing, add funds, edit coins and weights), and Recurring Buy strategies (定投, periodic fixed-amount multi-coin buys; incl. Smart recurring buy 智能定投: Cost basis / MA / AHR999 modes) on OKX. Covers create, stop, pause, amend, monitor P&L, TP/SL, margin/investment adjustment, AI-recommended parameters, and recommended zone backtest. Requires API credentials. Not for regular orders (okx-cex-trade), market data (okx-cex-market), or account info (okx-cex-portfolio).
+description: >-
+  Manage Grid bots (spot/contract/coin-margined), DCA Martingale bots (Spot DCA 现货马丁 / Contract DCA 合约马丁), Smart Portfolio bots (智能组合, auto-rebalancing multi-asset portfolio; pause/resume rebalancing, add funds, edit coins and weights), and Recurring Buy strategies (定投, periodic fixed-amount multi-coin buys; incl. Smart recurring buy 智能定投: Cost basis / MA / AHR999 modes) on OKX. Covers create, stop, pause, amend, monitor P&L, TP/SL, margin/investment adjustment, AI-recommended parameters, and recommended zone backtest. Requires API credentials. Not for regular orders (okx-cex-trade), market data (okx-cex-market), or account info (okx-cex-portfolio).
 license: MIT
 metadata:
   author: okx
