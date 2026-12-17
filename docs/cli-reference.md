@@ -277,7 +277,7 @@ okx bot recurring create --stgyName "BTC-ETH monthly" \
   --amt 100 --investmentCcy USDT --tdMode cash
 # Negative time zone: --timeZone=-5
 
-okx bot recurring orders [--history] [--algoId <id>]
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" column: standard (null) / COST_BASIS / MOVING_AVERAGE/<days> / AHR999_INDEX / unknown (missing or unreadable); --json has bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 okx bot recurring pause|restart|stop --algoId <id>
@@ -285,6 +285,11 @@ okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-price-range --algoId <id> --recurringList '[{"ccy":"BTC","minPx":"80000","maxPx":"120000"}]'
 okx bot recurring amend-amount --algoId <id> --amount 20
 okx bot recurring amend-time --algoId <id> --recurringTimeType 1 --period monthly --recurringDay 1 --recurringTime 11 --timeZone 8
+okx bot recurring amend-smart-buy --algoId <id> --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
+okx bot recurring amend-smart-buy --algoId <id> --smartBuy null   # Standard mode
+# Smart recurring buy: basis COST_BASIS | MOVING_AVERAGE (+ "period":"30") | AHR999_INDEX (BTC only); exactly one rule per side.
+# amend-smart-buy replaces the WHOLE config; --smartBuy null switches back to Standard mode (omitting it does the same on the wire; always pass null explicitly). An explicit empty --smartBuy "" is rejected.
+# create accepts the same --smartBuy JSON; omit it for Standard mode (a plain recurring buy).
 okx bot recurring add-investment --algoId <id> --amount 20
 ```
 
@@ -644,7 +649,7 @@ okx bot recurring create --stgyName "BTC-ETH 每月定投" \
   --amt 100 --investmentCcy USDT --tdMode cash
 # 负数时区：--timeZone=-5
 
-okx bot recurring orders [--history] [--algoId <id>]
+okx bot recurring orders [--history] [--algoId <id>]   # "mode" 列：standard（null，普通模式）/ COST_BASIS / MOVING_AVERAGE/<天数> / AHR999_INDEX / unknown（缺失或无法读取）；--json 含 bot.recurring.smartBuy
 okx bot recurring details --algoId <id>
 okx bot recurring sub-orders --algoId <id>
 okx bot recurring pause|restart|stop --algoId <id>
@@ -652,6 +657,11 @@ okx bot recurring amend-name --algoId <id> --stgyName <name>
 okx bot recurring amend-price-range --algoId <id> --recurringList '[{"ccy":"BTC","minPx":"80000","maxPx":"120000"}]'
 okx bot recurring amend-amount --algoId <id> --amount 20
 okx bot recurring amend-time --algoId <id> --recurringTimeType 1 --period monthly --recurringDay 1 --recurringTime 11 --timeZone 8
+okx bot recurring amend-smart-buy --algoId <id> --smartBuy '{"basis":"COST_BASIS","params":{"aboveList":[{"trigger":"1.1","multiplier":"0.5"}],"belowList":[{"trigger":"0.9","multiplier":"1.5"}]}}'
+okx bot recurring amend-smart-buy --algoId <id> --smartBuy null   # Standard mode
+# 智能定投：basis 取 COST_BASIS | MOVING_AVERAGE（需 "period":"30"）| AHR999_INDEX（仅 BTC）；高于/低于阈值两侧各且仅一条规则。
+# amend-smart-buy 会整体替换配置；--smartBuy null 即切换回普通模式（省略在接口上效果相同，请始终显式传 null）。显式传空字符串 --smartBuy "" 会被拒绝。
+# create 同样支持 --smartBuy；省略则创建为普通模式（普通定投）。
 okx bot recurring add-investment --algoId <id> --amount 20
 ```
 

@@ -11,6 +11,32 @@
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-17
+
+### 新增
+
+- **智能定投（Smart recurring buy）**（仅 CLI 模块 `bot.recurring`：工具 12 → 13，写工具 9 → 10；MCP 工具列表与 token 预算不变）。`okx bot recurring create` 新增可选 `--smartBuy '<json>'`（`recurring_create_order` 的 `smartBuy`）；新增 `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> --smartBuy '<json>'|null`（`POST /api/v5/tradingBot/recurring/amend-smart-buy`），用于在普通模式与某个智能定投模式（成本线、MA、AHR999，其中 AHR999 仅对 BTC 生效）之间切换，或修改智能定投配置。策略处于普通模式（无 `smartBuy`）或三种智能定投模式之一。`smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`。
+  - 三种基准均要求**每侧（`aboveList` 与 `belowList`）恰好一条规则**；创建与编辑时 0 条或 ≥2 条规则会在本地被拒绝（不支持多档）。
+  - 编辑为整体替换；**传 `--smartBuy null` 即切换回普通模式**（省略该参数在接口上效果相同，skill 要求始终显式传 `null`）。业务错误码 `50014` / `51000` / `51291` / `55184` / `51059` 保留服务端的 code 与 message；建议只指向该 message 和 `orders --algoId <id> --json`，不再把错误码翻译成原因（服务端对码的使用较宽松，例如已停止的策略返回 `51291`，而契约写的是 `51059`）。显式传入空字符串 `--smartBuy ""` 会在本地被拒绝（创建与编辑均适用；变量为空时不能悄悄切换为普通模式）。`--aiBuilderCode`（请求 `tag`）在 `create` 上继续可用；`amend-smart-buy` 不提供（契约中无 `tag`）。
+  - `okx bot recurring orders` 新增 `mode` 列（`standard` / `COST_BASIS` / `MOVING_AVERAGE/<天数>` / `AHR999_INDEX` / `unknown`），数据来自 `data[].bot.recurring.smartBuy`（`null` 为普通模式；字段缺失或无法读取显示 `unknown`，绝不当作普通模式），`--json` 含完整配置；Skill 用 `orders --algoId <id>` 读取当前模式，并以同样方式回读 `amend-smart-buy`（读到一致只说明列表此次返回了该配置，列表可能滞后，不能证明本次请求已执行）。
+  - 同步更新 `okx-cex-bot` Skill、`docs/cli-reference.md`、`docs/modules/bot.md`、`context-kg` 与 eval probe。
+
+### 变更
+
+- 稳定版发布时，将所有 Skill 包的 `metadata.version` 及锁定的 `@okx_ai/okx-trade-cli` 版本同步至 `1.5.3`。
+
+## [1.5.3-beta.1] - 2026-12-14
+
+Beta 版本：按稳定版同步策略，所有 Skill 的 `metadata.version` 及锁定的 CLI 安装版本保持 `1.5.2`。
+
+### 新增
+
+- **智能定投（Smart recurring buy）**（仅 CLI 模块 `bot.recurring`：工具 12 → 13，写工具 9 → 10；MCP 工具列表与 token 预算不变）。`okx bot recurring create` 新增可选 `--smartBuy '<json>'`（`recurring_create_order` 的 `smartBuy`）；新增 `recurring_amend_smart_buy` / `okx bot recurring amend-smart-buy --algoId <id> --smartBuy '<json>'|null`（`POST /api/v5/tradingBot/recurring/amend-smart-buy`），用于在普通模式与某个智能定投模式（成本线、MA、AHR999，其中 AHR999 仅对 BTC 生效）之间切换，或修改智能定投配置。策略处于普通模式（无 `smartBuy`）或三种智能定投模式之一。`smartBuy` = `{basis: COST_BASIS|MOVING_AVERAGE|AHR999_INDEX, params: {period?, aboveList, belowList}}`。
+  - 三种基准均要求**每侧（`aboveList` 与 `belowList`）恰好一条规则**；创建与编辑时 0 条或 ≥2 条规则会在本地被拒绝（不支持多档）。
+  - 编辑为整体替换；**传 `--smartBuy null` 即切换回普通模式**（省略该参数在接口上效果相同，skill 要求始终显式传 `null`）。业务错误码 `50014` / `51000` / `51291` / `55184` / `51059` 保留服务端的 code 与 message；建议只指向该 message 和 `orders --algoId <id> --json`，不再把错误码翻译成原因（服务端对码的使用较宽松，例如已停止的策略返回 `51291`，而契约写的是 `51059`）。显式传入空字符串 `--smartBuy ""` 会在本地被拒绝（创建与编辑均适用；变量为空时不能悄悄切换为普通模式）。`--aiBuilderCode`（请求 `tag`）在 `create` 上继续可用；`amend-smart-buy` 不提供（契约中无 `tag`）。
+  - `okx bot recurring orders` 新增 `mode` 列（`standard` / `COST_BASIS` / `MOVING_AVERAGE/<天数>` / `AHR999_INDEX` / `unknown`），数据来自 `data[].bot.recurring.smartBuy`（`null` 为普通模式；字段缺失或无法读取显示 `unknown`，绝不当作普通模式），`--json` 含完整配置；Skill 用 `orders --algoId <id>` 读取当前模式，并以同样方式回读 `amend-smart-buy`（读到一致只说明列表此次返回了该配置，列表可能滞后，不能证明本次请求已执行）。
+  - 同步更新 `okx-cex-bot` Skill、`docs/cli-reference.md`、`docs/modules/bot.md`、`context-kg` 与 eval probe。
+
 ## [1.5.2] - 2026-11-25
 
 ### 新增
